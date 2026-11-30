@@ -14,4 +14,5 @@ E011	configs/e011_easy_stage4a_wall.toml	2026-11-30	E010 + side-wall shaping 1.0
 E012	configs/e012_easy_stage4a_frame.toml	2026-11-30	Stage 4A member deciding every frame (gamma 0.9975), warm start E011 it50	25M (done)	no clear yet; passes card 54, longest 20,800 frames, mean ~8,000 in the last 100 iterations
 E013	configs/e013_easy_stage4a_frame2.toml	2026-11-30	E012 continued for 25M from its final checkpoint	12.6M (stopped)	no clear; longest 24,405 frames; found the /7 spell-card damage division
 V002	th08_play greedy vs sampled	2026-11-30	stage members, 12-16 episodes each	-	greedy better everywhere: S1 5/12, S2 3/12, S3 0/12 (8.1k frames), 4A 0/16 (10.0k)
-E014	configs/e014_easy_stage4a_spelldmg.toml	2026-11-30	Stage 4A per-frame member, spell-card damage x7 in the reward, warm start E013 it200	25M	running
+E014	configs/e014_easy_stage4a_spelldmg.toml	2026-11-30	Stage 4A per-frame member, spell-card damage x7 in the reward, warm start E013 it200	5.1M (stopped)	more damage, less survival (mean 7.9k -> 5.5k frames); discarded
+E015	configs/e015_easy_stage5_frame.toml	2026-11-30	Stage 5 member, per-frame, warm start E013 it200	25M	running

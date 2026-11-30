@@ -1,0 +1,45 @@
+# E015: a Stage 5 member deciding every frame. Every episode starts Easy
+# Stage 5 in practice mode; warm start from the per-frame Stage 4A member
+# (E013 it200), whose dodging carries over. No spell-damage scaling (E014
+# made the 4A member trade survival for damage).
+[run]
+id = "E015-easy-stage5-frame"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [5]  # Stage 5, practice mode
+stages = 1
+decision_frames = 1
+max_frames = 30000
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 15
+checkpoint_every = 25
+init_checkpoint = "runs/E013-easy-stage4a-frame2/checkpoints/it00200.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
