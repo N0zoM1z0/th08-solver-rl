@@ -1,0 +1,18 @@
+# Pipeline smoke test: a few short iterations on Easy Stage 1.
+[run]
+id = "smoke"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+stage = 0
+stages = 1
+decision_frames = 2
+max_frames = 20000
+
+[train]
+workers = 4
+steps_per_worker = 512
+total_steps = 8000
+update_threads = 4

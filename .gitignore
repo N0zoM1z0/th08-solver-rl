@@ -10,3 +10,11 @@ score.dat
 th08.cfg
 log.txt
 backup/
+
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Training outputs (checkpoints, logs); curated records live in experiments/
+runs/

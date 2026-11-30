@@ -1,0 +1,132 @@
+"""PPO training loop. Usage: python -m th08rl.train <config.toml> [--run-id ID]
+
+A run lives in runs/<id>/: config.toml, log.csv (one row per iteration),
+weights/ (exported policies the workers load) and checkpoints/."""
+import argparse
+import csv
+import json
+import shutil
+import time
+import tomllib
+from dataclasses import fields
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from . import protocol as P
+from .model import ActorCritic
+from .pool import WorkerPool
+from .ppo import PPOConfig, RewardWeights, build_batch, ppo_update
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def dataclass_from(cls, d: dict):
+    names = {f.name for f in fields(cls)}
+    unknown = set(d) - names
+    if unknown:
+        raise ValueError(f"unknown {cls.__name__} keys: {sorted(unknown)}")
+    return cls(**d)
+
+
+def episode_stats(streams) -> dict:
+    ends = np.concatenate([s[s["done"] == 1] for s in streams]) if streams else np.zeros(0, P.RECORD)
+    n = len(ends)
+    out = {"episodes": n}
+    if n:
+        for code, name in P.OUTCOME_NAMES.items():
+            out[f"{name}_rate"] = float(np.mean(ends["outcome"] == code))
+        out["episode_frames_mean"] = float(ends["episode_frames"].mean())
+        out["episode_frames_max"] = int(ends["episode_frames"].max())
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config")
+    ap.add_argument("--run-id")
+    args = ap.parse_args()
+    cfg = tomllib.loads(Path(args.config).read_text())
+    run_id = args.run_id or cfg["run"]["id"]
+    run = ROOT / "runs" / run_id
+    if run.exists():
+        raise SystemExit(f"{run} exists")
+    (run / "weights").mkdir(parents=True)
+    (run / "checkpoints").mkdir()
+    shutil.copy(args.config, run / "config.toml")
+
+    env = cfg["env"]
+    tr = cfg["train"]
+    rw = dataclass_from(RewardWeights, cfg.get("reward", {}))
+    ppo_cfg = dataclass_from(PPOConfig, cfg.get("ppo", {}))
+    seed = int(tr.get("seed", 1))
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    threads = int(tr.get("update_threads", 16))
+    torch.set_num_threads(threads)
+
+    model = ActorCritic(P.OBS_DIM, P.N_ACTIONS, hidden=int(tr.get("hidden", 256)), layers=int(tr.get("layers", 2)))
+    if tr.get("init_checkpoint"):
+        state = torch.load(ROOT / tr["init_checkpoint"], map_location="cpu")
+        model.load_state_dict(state["model"])
+    opt = torch.optim.Adam(model.parameters(), lr=ppo_cfg.lr, eps=1e-5)
+
+    steps = int(tr["steps_per_worker"])
+    n_workers = int(tr["workers"])
+    decision_frames = int(env.get("decision_frames", 2))
+    gamma, lam = float(tr.get("gamma", 0.995)), float(tr.get("lambda", 0.95))
+    pool = WorkerPool(n_workers, binary=ROOT / "build/rel/th08_worker", dat=(ROOT / env["dat"]).resolve(),
+                      work_dir=run / "workers", weights_dir=(run / "weights").resolve(), capacity=2 * steps + 64,
+                      seed=seed, difficulty=int(env.get("difficulty", 0)), shot=int(env.get("shot", 2)),
+                      stage=int(env.get("stage", 0)), stages=int(env.get("stages", 1)),
+                      decision_frames=decision_frames, max_frames=int(env.get("max_frames", 20000)))
+    log_f = open(run / "log.csv", "w", newline="")
+    log = None
+    total_steps = 0
+    budget = int(float(tr["total_steps"]))
+    version = 0  # 0: uniform random policy, before the first update
+    t_start = time.time()
+    try:
+        it = 0
+        while total_steps < budget:
+            it += 1
+            if it > 1:
+                version = it - 1
+                model.export(run / "weights" / f"policy-{version}.bin", version)
+            t0 = time.time()
+            streams = pool.collect(version, steps)
+            t1 = time.time()
+            batch = build_batch(streams, model, rw, gamma, lam, decision_frames)
+            stats = ppo_update(model, opt, batch, ppo_cfg, rng)
+            t2 = time.time()
+            n = len(batch.actions)
+            total_steps += n
+            frames = int(sum(s["frames"].sum() for s in streams))
+            row = {"iteration": it, "steps": total_steps, "weights": version, "batch": n,
+                   "collect_s": round(t1 - t0, 2), "update_s": round(t2 - t1, 2),
+                   "frames_per_s": round(frames / max(t1 - t0, 1e-9)), "elapsed_s": round(time.time() - t_start),
+                   "value_mean": float(batch.values.mean()), "return_mean": float(batch.returns.mean())}
+            row |= episode_stats(streams)
+            row |= {k: round(v, 5) if isinstance(v, float) else v for k, v in stats.items()}
+            if log is None:
+                keys = list(row) + [k for k in ("clear_rate", "miss_rate", "timeout_rate", "error_rate",
+                                                "episode_frames_mean", "episode_frames_max") if k not in row]
+                log = csv.DictWriter(log_f, fieldnames=keys, extrasaction="ignore")
+                log.writeheader()
+            log.writerow(row)
+            log_f.flush()
+            print(json.dumps(row), flush=True)
+            if it % int(tr.get("checkpoint_every", 50)) == 0:
+                torch.save({"model": model.state_dict(), "iteration": it, "steps": total_steps},
+                           run / "checkpoints" / f"it{it:05d}.pt")
+        torch.save({"model": model.state_dict(), "iteration": it, "steps": total_steps},
+                   run / "checkpoints" / "final.pt")
+        model.export(run / "weights" / "final.bin", it)
+    finally:
+        pool.close()
+        log_f.close()
+
+
+if __name__ == "__main__":
+    main()

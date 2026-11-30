@@ -1,0 +1,99 @@
+// Protocol between an environment worker (env/worker.cpp) and the trainer
+// (th08rl/protocol.py mirrors these layouts).
+//
+// The trainer gives each worker a command pipe, a message pipe and a
+// shared-memory file: a ShmHeader followed by `capacity` Records. A collect
+// starts with one CmdMsg; the worker samples actions with the exported policy
+// of that weights version and appends records until it has taken `steps`
+// actions, then appends a pending record and writes one DoneMsg.
+//
+// Records of one worker form a continuous stream across collects:
+// - decision record (action >= 0): the observation, the action taken and its
+//   log-probability; its interval fields describe what happened since the
+//   previous record (the outcome of the previous action);
+// - episode-end record (done = 1, action = -1): interval fields carry the
+//   outcome of the last action; obs is the final observation (used to
+//   bootstrap a truncated episode);
+// - pending record (done = 0, action = -1), last of a collect: the current
+//   observation for bootstrapping. The next collect starts by deciding on that
+//   same observation; its interval fields are then zero.
+//
+// Episodes are independent processes forked from the worker, so an episode
+// may span collects: its process blocks on the command pipe in between.
+#pragma once
+#include <cstdint>
+
+#define PROTO_MAGIC 0x52383054u  // "T08R"
+#define PROTO_VERSION 1
+
+#define N_DIRECTIONS 9
+#define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
+
+// Observation layout (see env/obs.cpp)
+#define OBS_SCALARS 16
+#define OBS_BULLETS 64
+#define OBS_BULLET_FEATURES 7
+#define OBS_GRID 8               // OBS_GRID x OBS_GRID bullet density over the playfield
+#define OBS_BODIES 8
+#define OBS_BODY_FEATURES 4
+#define OBS_LASERS 8
+#define OBS_LASER_FEATURES 8
+#define OBS_DIM (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \
+                 OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS)
+
+enum { MSG_HELLO = 1, MSG_DONE = 2 };
+enum { CMD_COLLECT = 1, CMD_QUIT = 2 };
+enum {
+    OUTCOME_NONE = 0,
+    OUTCOME_CLEAR = 1,    // the episode's last stage was cleared
+    OUTCOME_MISS = 2,     // the player was hit
+    OUTCOME_TIMEOUT = 3,  // max_frames reached (truncated)
+    OUTCOME_ERROR = 4,    // the episode process failed; obs is zero
+};
+
+#pragma pack(push, 1)
+struct ShmHeader {
+    uint32_t magic, version, capacity, obs_dim;
+    uint32_t n_records;       // records written in the current collect
+    uint32_t steps_left;      // actions still to take in the current collect
+    uint32_t weights_version; // policy of the current collect
+    uint32_t greedy;
+    uint32_t collecting;      // a collect is in progress
+    uint32_t episodes;        // episodes ended by this worker so far
+    uint32_t reserved[6];
+};
+
+struct Record {
+    int32_t action;           // -1 for episode-end and pending records
+    float logp;
+    uint32_t episode;         // per-worker episode index
+    uint32_t decision;        // decision index within the episode
+    uint32_t episode_frames;  // game frames since the episode started
+    uint16_t seed;            // RNG seed of the episode
+    uint8_t done, outcome;
+    // Interval since the previous record of this episode:
+    uint16_t frames;          // game frames advanced
+    uint8_t miss;             // the player was hit
+    uint8_t cleared;          // a stage was cleared
+    float graze;              // graze gained
+    // State now:
+    int8_t stage;
+    uint8_t player_state;
+    uint16_t bullets;         // active bullets
+    float obs[OBS_DIM];
+};
+
+struct CmdMsg {
+    uint32_t magic, type;
+    uint32_t weights_version; // load <weights-dir>/policy-<version>.bin
+    uint32_t steps;
+    uint32_t greedy;
+    uint32_t reserved;
+};
+
+struct WorkerMsg {
+    uint32_t magic, type;     // MSG_HELLO or MSG_DONE
+    uint32_t version, obs_dim, n_actions, record_size;
+    uint32_t n_records, episodes;
+};
+#pragma pack(pop)

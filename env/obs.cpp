@@ -1,0 +1,160 @@
+// Observation builder; see obs.hpp and the layout in protocol.hpp.
+#include "obs.hpp"
+
+#include "EnemyManager.hpp"
+#include "GameManager.hpp"
+#include "Global.hpp"
+#include "Player.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <vector>
+
+namespace th08rl {
+namespace {
+
+constexpr float kFieldW = 384.0f, kFieldH = 448.0f;
+constexpr float kPos = 64.0f;    // pixels per unit of relative position
+constexpr float kSpeed = 4.0f;   // pixels per frame per unit of velocity
+constexpr float kExtent = 16.0f; // pixels per unit of hitbox half extent
+constexpr float kClip = 4.0f;    // relative positions are clipped to +-256 px
+
+float clipf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+struct Ranked {
+    float gap;
+    int index;
+};
+
+// Keeps the `k` entries with the smallest gap, ordered by gap.
+void nearest(std::vector<Ranked> &v, int k) {
+    if ((int)v.size() > k) {
+        std::nth_element(v.begin(), v.begin() + k, v.end(),
+                         [](const Ranked &a, const Ranked &b) { return a.gap < b.gap; });
+        v.resize(k);
+    }
+    std::sort(v.begin(), v.end(), [](const Ranked &a, const Ranked &b) { return a.gap < b.gap; });
+}
+
+}  // namespace
+
+std::uint16_t action_input(int action) {
+    // Directions: none, up, down, left, right, up-left, up-right, down-left, down-right.
+    static const std::uint16_t dirs[N_DIRECTIONS] = {0x00, 0x10, 0x20, 0x40, 0x80, 0x50, 0x90, 0x60, 0xa0};
+    std::uint16_t input = 0x01 | dirs[action % N_DIRECTIONS];  // Shoot
+    if (action >= N_DIRECTIONS) input |= 0x04;                 // Focus
+    return input;
+}
+
+void build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
+                       float *obs) {
+    std::memset(obs, 0, sizeof(float) * OBS_DIM);
+    const float px = state.x, py = state.y;
+    const float hx = state.hurt_half_x, hy = state.hurt_half_y;
+    float *o = obs;
+
+    // ---- Scalars
+    const auto *globals = th08::g_GameManager.globals;
+    o[0] = (px - kFieldW / 2) / (kFieldW / 2);
+    o[1] = (py - kFieldH / 2) / (kFieldH / 2);
+    o[2] = state.lives / 8.0f;
+    o[3] = globals ? globals->bombsRemaining / 8.0f : 0;
+    o[4] = globals ? globals->playerPower / 128.0f : 0;
+    if (state.player_state >= 0 && state.player_state < 4) o[5 + state.player_state] = 1;
+    o[9] = state.youkai ? 1 : 0;
+    o[10] = state.spell_active ? 1 : 0;
+    o[11] = state.dialogue_present ? 1 : 0;
+    o[12] = state.bullets / 512.0f;
+    o[13] = state.gauge / 10000.0f;
+    o[14] = th08::g_EnemyManager.HasBoss() ? 1 : 0;
+    o[15] = state.stage / 8.0f;
+    o += OBS_SCALARS;
+
+    // ---- Bullets: the nearest by box gap, and a density grid of all of them
+    const auto &bullets = session.bullets();
+    std::vector<Ranked> rank;
+    rank.reserve(bullets.size());
+    float *grid = o + OBS_BULLETS * OBS_BULLET_FEATURES;
+    for (int i = 0; i < (int)bullets.size(); i++) {
+        const auto &b = bullets[i];
+        const float dx = b.x - px, dy = b.y - py;
+        const float ex = b.full_width / 2 + hx, ey = b.full_height / 2 + hy;
+        rank.push_back({std::max(std::fabs(dx) - ex, std::fabs(dy) - ey), i});
+        int gx = (int)(b.x / (kFieldW / OBS_GRID)), gy = (int)(b.y / (kFieldH / OBS_GRID));
+        if (gx >= 0 && gx < OBS_GRID && gy >= 0 && gy < OBS_GRID) grid[gy * OBS_GRID + gx] += 1;
+    }
+    for (int i = 0; i < OBS_GRID * OBS_GRID; i++) grid[i] = std::log1p(grid[i]) / 3.0f;
+    nearest(rank, OBS_BULLETS);
+    for (int j = 0; j < (int)rank.size(); j++) {
+        const auto &b = bullets[rank[j].index];
+        float *f = o + j * OBS_BULLET_FEATURES;
+        f[0] = clipf((b.x - px) / kPos, -kClip, kClip);
+        f[1] = clipf((b.y - py) / kPos, -kClip, kClip);
+        f[2] = b.vx / kSpeed;
+        f[3] = b.vy / kSpeed;
+        f[4] = (b.full_width / 2 + hx) / kExtent;
+        f[5] = (b.full_height / 2 + hy) / kExtent;
+        f[6] = b.state == 1 ? 1 : 0;  // fired (collides); otherwise spawning or despawning
+    }
+    o += OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID;
+
+    // ---- Enemy bodies: rectangles the last update tested for lethal contact
+    const auto &bodies = session.lethal_regions();
+    rank.clear();
+    for (int i = 0; i < (int)bodies.size(); i++) {
+        const auto &r = bodies[i].bounds;
+        const float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        const float ex = (r.right - r.left) / 2 + hx, ey = (r.bottom - r.top) / 2 + hy;
+        rank.push_back({std::max(std::fabs(cx - px) - ex, std::fabs(cy - py) - ey), i});
+    }
+    nearest(rank, OBS_BODIES);
+    for (int j = 0; j < (int)rank.size(); j++) {
+        const auto &r = bodies[rank[j].index].bounds;
+        float *f = o + j * OBS_BODY_FEATURES;
+        f[0] = clipf(((r.left + r.right) / 2 - px) / kPos, -kClip, kClip);
+        f[1] = clipf(((r.top + r.bottom) / 2 - py) / kPos, -kClip, kClip);
+        f[2] = ((r.right - r.left) / 2 + hx) / (2 * kExtent);
+        f[3] = ((r.bottom - r.top) / 2 + hy) / (2 * kExtent);
+    }
+    o += OBS_BODIES * OBS_BODY_FEATURES;
+
+    // ---- Lasers, in each laser's own frame (u along the beam, v across it)
+    const auto &lasers = session.lasers();
+    const auto &hitboxes = session.laser_hitboxes();
+    struct LaserGeom { float du, dv, half_width, length, c, s; bool active; float until_active; };
+    std::vector<LaserGeom> geom(lasers.size());
+    rank.clear();
+    for (int i = 0; i < (int)lasers.size(); i++) {
+        const auto &l = lasers[i];
+        const float c = std::cos(l.angle), s = std::sin(l.angle);
+        const float rx = px - l.origin_x, ry = py - l.origin_y;
+        const float u = rx * c + ry * s, v = -rx * s + ry * c;
+        const float u0 = std::min(l.start_offset, l.end_offset), u1 = std::max(l.start_offset, l.end_offset);
+        const float du = u < u0 ? u - u0 : u > u1 ? u - u1 : 0;
+        bool active = false;
+        for (const auto &h : hitboxes) active = active || h.pooled_slot == l.slot;
+        geom[i] = {du, v, l.width / 2, u1 - u0, c, s, active,
+                   std::max(0, l.hitbox_start_time - l.timer) / 60.0f};
+        rank.push_back({std::max(std::fabs(du), std::fabs(v) - l.width / 2), i});
+    }
+    nearest(rank, OBS_LASERS);
+    for (int j = 0; j < (int)rank.size(); j++) {
+        const auto &g = geom[rank[j].index];
+        float *f = o + j * OBS_LASER_FEATURES;
+        f[0] = clipf(g.du / kPos, -kClip, kClip);
+        f[1] = clipf(g.dv / kPos, -kClip, kClip);
+        f[2] = g.half_width / kExtent;
+        f[3] = std::min(g.length / 256.0f, 4.0f);
+        f[4] = g.c;
+        f[5] = g.s;
+        f[6] = g.active ? 1 : 0;
+        f[7] = std::min(g.until_active, 4.0f);
+    }
+    o += OBS_LASERS * OBS_LASER_FEATURES;
+
+    // ---- Previous action
+    if (last_action >= 0 && last_action < N_ACTIONS) o[last_action] = 1;
+}
+
+}  // namespace th08rl

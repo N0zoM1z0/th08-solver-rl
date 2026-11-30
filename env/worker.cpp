@@ -1,0 +1,321 @@
+// Environment worker: plays episodes of the headless game with the exported
+// policy and streams records to the trainer (protocol in protocol.hpp).
+//
+// Every episode is a child process forked from the worker. The child creates
+// a fresh story session at the start stage with the episode's RNG seed (the
+// game records that seed, so the episode's replay stays valid), plays until a
+// miss, the end of the last stage or the frame limit, and exits. A child that
+// runs out of steps in the middle of an episode appends a pending record,
+// reports, and blocks on the command pipe until the next collect.
+//
+// Usage: th08_worker --dat <th08.dat> --fd-in N --fd-out N --shm <file> --capacity N
+//          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
+//          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
+#include "obs.hpp"
+#include "policy.hpp"
+#include "protocol.hpp"
+
+#include <cerrno>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <fcntl.h>
+#include <string>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+using namespace th08rl;
+
+namespace {
+
+struct Args {
+    std::string dat, shm, weights_dir;
+    int fd_in = -1, fd_out = -1, capacity = 0, worker = 0;
+    std::uint64_t seed = 1;
+    int difficulty = 0, shot = 2, stage = 0, stages = 1, decision_frames = 2;
+    int max_frames = 20000;
+};
+Args g_args;
+ShmHeader *g_hdr;
+Record *g_recs;
+constexpr int kExitQuit = 3;
+
+[[noreturn]] void die(const char *msg) {
+    std::fprintf(stderr, "[worker %d] FATAL: %s\n", g_args.worker, msg);
+    std::fflush(stderr);
+    _exit(70);
+}
+
+std::uint64_t splitmix64(std::uint64_t &s) {
+    std::uint64_t z = (s += 0x9e3779b97f4a7c15ull);
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
+    return z ^ (z >> 31);
+}
+
+void write_all(int fd, const void *p, size_t n) {
+    const char *c = static_cast<const char *>(p);
+    while (n) {
+        ssize_t w = write(fd, c, n);
+        if (w < 0 && errno == EINTR) continue;
+        if (w <= 0) die("message pipe closed");
+        c += w;
+        n -= size_t(w);
+    }
+}
+
+// Blocks for the next command; returns false when the trainer is gone.
+bool read_cmd(CmdMsg *cmd) {
+    char *c = reinterpret_cast<char *>(cmd);
+    size_t got = 0;
+    while (got < sizeof *cmd) {
+        ssize_t r = read(g_args.fd_in, c + got, sizeof *cmd - got);
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0) return false;
+        got += size_t(r);
+    }
+    if (cmd->magic != PROTO_MAGIC) die("bad command");
+    return cmd->type == CMD_COLLECT;
+}
+
+void send_msg(std::uint32_t type) {
+    WorkerMsg m{PROTO_MAGIC, type, PROTO_VERSION, OBS_DIM, N_ACTIONS, sizeof(Record), g_hdr->n_records,
+                g_hdr->episodes};
+    write_all(g_args.fd_out, &m, sizeof m);
+}
+
+Record &append() {
+    if (g_hdr->n_records >= g_hdr->capacity) die("record buffer full");
+    Record &r = g_recs[g_hdr->n_records++];
+    std::memset(&r, 0, sizeof r);
+    return r;
+}
+
+struct Interval {
+    std::uint16_t frames = 0;
+    std::uint8_t miss = 0, cleared = 0;
+    float graze = 0;
+};
+
+struct Episode {
+    std::uint32_t index = 0, decision = 0, frames = 0;
+    std::uint16_t seed = 0;
+};
+
+void fill(Record &r, const Episode &ep, const Interval &iv, const th08::headless::State &s, const float *obs) {
+    r.episode = ep.index;
+    r.decision = ep.decision;
+    r.episode_frames = ep.frames;
+    r.seed = ep.seed;
+    r.frames = iv.frames;
+    r.miss = iv.miss;
+    r.cleared = iv.cleared;
+    r.graze = iv.graze;
+    r.stage = std::int8_t(s.stage);
+    r.player_state = std::uint8_t(s.player_state);
+    r.bullets = std::uint16_t(s.bullets);
+    if (obs) std::memcpy(r.obs, obs, sizeof r.obs);
+}
+
+// Makes sure the current collect has a step left, reporting the finished one
+// and waiting for the next. The pending record carries `obs` and the interval.
+void ensure_budget(Policy &policy, const Episode &ep, Interval &iv, const th08::headless::State &s, const float *obs) {
+    if (g_hdr->steps_left) return;
+    if (g_hdr->collecting) {
+        Record &r = append();
+        r.action = -1;
+        fill(r, ep, iv, s, obs);
+        iv = Interval{};
+        g_hdr->collecting = 0;
+        send_msg(MSG_DONE);
+    }
+    CmdMsg cmd;
+    if (!read_cmd(&cmd)) _exit(kExitQuit);
+    g_hdr->n_records = 0;
+    g_hdr->steps_left = cmd.steps;
+    g_hdr->weights_version = cmd.weights_version;
+    g_hdr->greedy = cmd.greedy;
+    g_hdr->collecting = 1;
+    if (cmd.weights_version && policy.version() != cmd.weights_version) {
+        char path[1024];
+        std::snprintf(path, sizeof path, "%s/policy-%u.bin", g_args.weights_dir.c_str(), cmd.weights_version);
+        std::string err = policy.load(path, OBS_DIM, N_ACTIONS);
+        if (!err.empty()) die(err.c_str());
+    }
+}
+
+void run_episode(std::uint32_t index) {
+    std::uint64_t mix = g_args.seed * 0x100000001b3ull ^ (std::uint64_t(g_args.worker) << 40) ^ index;
+    Episode ep;
+    ep.index = index;
+    ep.seed = std::uint16_t(splitmix64(mix));
+    std::uint64_t rng = splitmix64(mix);
+
+    th08::headless::Config cfg;
+    cfg.dat_path = g_args.dat.c_str();
+    cfg.story = true;
+    cfg.stage = g_args.stage;
+    cfg.difficulty = g_args.difficulty;
+    cfg.shot = g_args.shot;
+    cfg.seed = ep.seed;
+    th08::headless::Session session(cfg);
+
+    Policy policy;
+    if (g_hdr->collecting && g_hdr->weights_version) {
+        char path[1024];
+        std::snprintf(path, sizeof path, "%s/policy-%u.bin", g_args.weights_dir.c_str(), g_hdr->weights_version);
+        std::string err = policy.load(path, OBS_DIM, N_ACTIONS);
+        if (!err.empty()) die(err.c_str());
+    }
+
+    static float obs[OBS_DIM], logits[N_ACTIONS];
+    th08::headless::State s = session.state();
+    int last_action = -1, stages_cleared = 0;
+    bool was_complete = s.stage_complete;
+    build_observation(session, s, last_action, obs);
+    Interval iv;
+    for (;;) {
+        ensure_budget(policy, ep, iv, s, obs);
+        int action;
+        float logp;
+        if (g_hdr->weights_version == 0) {
+            action = int(splitmix64(rng) % N_ACTIONS);
+            logp = -std::log(float(N_ACTIONS));
+        } else {
+            policy.logits(obs, logits);
+            const double u = double(splitmix64(rng) >> 11) * (1.0 / 9007199254740992.0);
+            action = choose_action(logits, N_ACTIONS, u, g_hdr->greedy != 0, &logp);
+        }
+        Record &r = append();
+        r.action = action;
+        r.logp = logp;
+        fill(r, ep, iv, s, obs);
+        iv = Interval{};
+        g_hdr->steps_left--;
+        ep.decision++;
+
+        const std::uint16_t input = action_input(action);
+        const int graze0 = s.graze;
+        std::uint8_t outcome = OUTCOME_NONE;
+        for (int f = 0; f < g_args.decision_frames; f++) {
+            const int prev_state = s.player_state;
+            const float prev_deaths = s.deaths;
+            s = session.step(input);
+            iv.frames++;
+            ep.frames++;
+            if ((s.player_state == 2 && prev_state != 2) || s.deaths > prev_deaths) {
+                iv.miss = 1;
+                outcome = OUTCOME_MISS;
+                break;
+            }
+            if (s.stage_complete && !was_complete) {
+                iv.cleared = 1;
+                if (++stages_cleared >= g_args.stages) {
+                    outcome = OUTCOME_CLEAR;
+                    break;
+                }
+            }
+            was_complete = s.stage_complete;
+            if ((int)ep.frames >= g_args.max_frames) {
+                outcome = OUTCOME_TIMEOUT;
+                break;
+            }
+        }
+        iv.graze = float(s.graze - graze0);
+        last_action = action;
+        build_observation(session, s, last_action, obs);
+        if (outcome != OUTCOME_NONE) {
+            Record &e = append();
+            e.action = -1;
+            e.done = 1;
+            e.outcome = outcome;
+            fill(e, ep, iv, s, obs);
+            g_hdr->episodes++;
+            return;
+        }
+    }
+}
+
+void parse(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        std::string k = argv[i];
+        if (i + 1 >= argc) die(("missing value for " + k).c_str());
+        const char *v = argv[++i];
+        if (k == "--dat") g_args.dat = v;
+        else if (k == "--shm") g_args.shm = v;
+        else if (k == "--weights-dir") g_args.weights_dir = v;
+        else if (k == "--fd-in") g_args.fd_in = std::atoi(v);
+        else if (k == "--fd-out") g_args.fd_out = std::atoi(v);
+        else if (k == "--capacity") g_args.capacity = std::atoi(v);
+        else if (k == "--worker") g_args.worker = std::atoi(v);
+        else if (k == "--seed") g_args.seed = std::strtoull(v, nullptr, 10);
+        else if (k == "--difficulty") g_args.difficulty = std::atoi(v);
+        else if (k == "--shot") g_args.shot = std::atoi(v);
+        else if (k == "--stage") g_args.stage = std::atoi(v);
+        else if (k == "--stages") g_args.stages = std::atoi(v);
+        else if (k == "--decision-frames") g_args.decision_frames = std::atoi(v);
+        else if (k == "--max-frames") g_args.max_frames = std::atoi(v);
+        else die(("unknown option " + k).c_str());
+    }
+    if (g_args.dat.empty() || g_args.shm.empty() || g_args.fd_in < 0 || g_args.fd_out < 0 || g_args.capacity <= 0)
+        die("--dat, --shm, --fd-in, --fd-out and --capacity are required");
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    parse(argc, argv);
+    const size_t bytes = sizeof(ShmHeader) + size_t(g_args.capacity) * sizeof(Record);
+    int fd = open(g_args.shm.c_str(), O_RDWR | O_CREAT, 0600);
+    if (fd < 0 || ftruncate(fd, off_t(bytes))) die("cannot create shared memory file");
+    void *p = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (p == MAP_FAILED) die("cannot map shared memory file");
+    close(fd);
+    g_hdr = static_cast<ShmHeader *>(p);
+    g_recs = reinterpret_cast<Record *>(g_hdr + 1);
+    std::memset(g_hdr, 0, sizeof *g_hdr);
+    g_hdr->magic = PROTO_MAGIC;
+    g_hdr->version = PROTO_VERSION;
+    g_hdr->capacity = std::uint32_t(g_args.capacity);
+    g_hdr->obs_dim = OBS_DIM;
+    send_msg(MSG_HELLO);
+
+    for (std::uint32_t episode = 0;; episode++) {
+        pid_t pid = fork();
+        if (pid < 0) die("fork failed");
+        if (pid == 0) {
+            try {
+                run_episode(episode);
+            } catch (const std::exception &e) {
+                std::fprintf(stderr, "[worker %d] episode %u failed: %s\n", g_args.worker, episode, e.what());
+                if (!g_hdr->collecting) _exit(71);
+                Record &r = append();
+                r.action = -1;
+                r.done = 1;
+                r.outcome = OUTCOME_ERROR;
+                r.episode = episode;
+                g_hdr->episodes++;
+            }
+            std::fflush(stderr);
+            _exit(0);
+        }
+        int status = 0;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+        }
+        if (WIFEXITED(status) && WEXITSTATUS(status) == kExitQuit) return 0;
+        if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+            std::fprintf(stderr, "[worker %d] episode %u process ended with status %#x\n", g_args.worker, episode,
+                         status);
+            if (!g_hdr->collecting) return 1;
+            Record &r = append();
+            r.action = -1;
+            r.done = 1;
+            r.outcome = OUTCOME_ERROR;
+            r.episode = episode;
+            g_hdr->episodes++;
+        }
+    }
+}
