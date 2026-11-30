@@ -11,6 +11,13 @@
 // Usage: th08_worker --dat <th08.dat> --fd-in N --fd-out N --shm <file> --capacity N
 //          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
 //          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
+//          [--rewinds N] [--snapshot-every N] [--snapshots N]
+//
+// Rewinds (training only): an episode keeps forked snapshots of itself every
+// --snapshot-every frames (the last --snapshots of them). After a miss it
+// wakes the oldest snapshot, which continues as a new episode with fresh
+// action sampling, up to --rewinds times per stage-start episode. Hard
+// sections are thus replayed from shortly before the miss.
 #include "obs.hpp"
 
 #include "EnemyManager.hpp"
@@ -25,6 +32,8 @@
 #include <exception>
 #include <fcntl.h>
 #include <string>
+#include <csignal>
+#include <deque>
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -39,6 +48,7 @@ struct Args {
     std::uint64_t seed = 1;
     int difficulty = 0, shot = 2, stage = 0, stages = 1, decision_frames = 2;
     int max_frames = 20000;
+    int rewinds = 0, snapshot_every = 240, snapshots = 3;
 };
 Args g_args;
 ShmHeader *g_hdr;
@@ -123,7 +133,30 @@ struct BossDamage {
 struct Episode {
     std::uint32_t index = 0, decision = 0, frames = 0;
     std::uint16_t seed = 0;
+    std::uint8_t rewinds = 0;
 };
+
+// A forked copy of the episode, blocked until woken with a fresh sampling seed.
+struct Snapshot {
+    pid_t pid;
+    int fd;
+    std::uint32_t frames;
+};
+
+void drop(Snapshot &sn) {
+    kill(sn.pid, SIGKILL);
+    close(sn.fd);
+    while (waitpid(sn.pid, nullptr, 0) < 0 && errno == EINTR) {
+    }
+}
+
+// Waits for a woken snapshot (now the active episode) and exits with its status.
+[[noreturn]] void follow(pid_t pid) {
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+    }
+    _exit(WIFEXITED(status) ? WEXITSTATUS(status) : 72);
+}
 
 float g_danger;  // danger of the most recent observation
 
@@ -142,6 +175,7 @@ void fill(Record &r, const Episode &ep, const Interval &iv, const th08::headless
     r.bullets = std::uint16_t(s.bullets);
     if (obs) std::memcpy(r.obs, obs, sizeof r.obs);
     r.danger = g_danger;
+    r.rewinds = ep.rewinds;
 }
 
 // Makes sure the current collect has a step left, reporting the finished one
@@ -203,7 +237,43 @@ void run_episode(std::uint32_t index) {
     boss_damage.take();
     g_danger = build_observation(session, s, last_action, obs);
     Interval iv;
+    std::deque<Snapshot> snaps;
+    std::uint32_t last_snapshot = 0;
     for (;;) {
+        if (g_args.rewinds > ep.rewinds && ep.frames >= last_snapshot + std::uint32_t(g_args.snapshot_every)) {
+            last_snapshot = ep.frames;
+            int p[2];
+            if (pipe(p)) die("pipe failed");
+            pid_t pid = fork();
+            if (pid < 0) die("fork failed");
+            if (pid == 0) {
+                close(p[1]);
+                for (auto &sn : snaps) close(sn.fd);
+                snaps.clear();
+                std::uint64_t seed;
+                if (read(p[0], &seed, sizeof seed) != sizeof seed) _exit(0);  // never woken
+                close(p[0]);
+                // Resumed after a miss of the original: a new episode from here.
+                rng = seed;
+                ep.rewinds++;
+                iv = Interval{};
+                last_snapshot = ep.frames;
+                if (g_hdr->weights_version && policy.version() != g_hdr->weights_version) {
+                    char path[1024];
+                    std::snprintf(path, sizeof path, "%s/policy-%u.bin", g_args.weights_dir.c_str(),
+                                  g_hdr->weights_version);
+                    std::string err = policy.load(path, OBS_DIM, N_ACTIONS);
+                    if (!err.empty()) die(err.c_str());
+                }
+            } else {
+                close(p[0]);
+                snaps.push_back({pid, p[1], ep.frames});
+                if ((int)snaps.size() > g_args.snapshots) {
+                    drop(snaps.front());
+                    snaps.pop_front();
+                }
+            }
+        }
         ensure_budget(policy, ep, iv, s, obs);
         int action;
         float logp;
@@ -261,6 +331,16 @@ void run_episode(std::uint32_t index) {
             e.outcome = outcome;
             fill(e, ep, iv, s, obs);
             g_hdr->episodes++;
+            if (outcome == OUTCOME_MISS && !snaps.empty()) {
+                Snapshot wake = snaps.front();
+                snaps.pop_front();
+                for (auto &sn : snaps) drop(sn);
+                const std::uint64_t seed = splitmix64(rng);
+                if (write(wake.fd, &seed, sizeof seed) != sizeof seed) die("cannot wake snapshot");
+                close(wake.fd);
+                follow(wake.pid);
+            }
+            for (auto &sn : snaps) drop(sn);
             return;
         }
     }
@@ -285,6 +365,9 @@ void parse(int argc, char **argv) {
         else if (k == "--stages") g_args.stages = std::atoi(v);
         else if (k == "--decision-frames") g_args.decision_frames = std::atoi(v);
         else if (k == "--max-frames") g_args.max_frames = std::atoi(v);
+        else if (k == "--rewinds") g_args.rewinds = std::atoi(v);
+        else if (k == "--snapshot-every") g_args.snapshot_every = std::atoi(v);
+        else if (k == "--snapshots") g_args.snapshots = std::atoi(v);
         else die(("unknown option " + k).c_str());
     }
     if (g_args.dat.empty() || g_args.shm.empty() || g_args.fd_in < 0 || g_args.fd_out < 0 || g_args.capacity <= 0)

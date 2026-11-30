@@ -31,14 +31,17 @@ def dataclass_from(cls, d: dict):
 
 
 def episode_stats(streams) -> dict:
+    """Outcome rates of episodes that started at the stage start; rewound
+    episodes (started from a snapshot before a miss) are only counted."""
     ends = np.concatenate([s[s["done"] == 1] for s in streams]) if streams else np.zeros(0, P.RECORD)
-    n = len(ends)
-    out = {"episodes": n}
+    fresh = ends[ends["rewinds"] == 0]
+    n = len(fresh)
+    out = {"episodes": n, "rewound_episodes": int(len(ends) - n)}
     if n:
         for code, name in P.OUTCOME_NAMES.items():
-            out[f"{name}_rate"] = float(np.mean(ends["outcome"] == code))
-        out["episode_frames_mean"] = float(ends["episode_frames"].mean())
-        out["episode_frames_max"] = int(ends["episode_frames"].max())
+            out[f"{name}_rate"] = float(np.mean(fresh["outcome"] == code))
+        out["episode_frames_mean"] = float(fresh["episode_frames"].mean())
+        out["episode_frames_max"] = int(fresh["episode_frames"].max())
     return out
 
 
@@ -81,7 +84,9 @@ def main():
                       work_dir=run / "workers", weights_dir=(run / "weights").resolve(), capacity=2 * steps + 64,
                       seed=seed, difficulty=int(env.get("difficulty", 0)), shot=int(env.get("shot", 2)),
                       stage=int(env.get("stage", 0)), stages=int(env.get("stages", 1)),
-                      decision_frames=decision_frames, max_frames=int(env.get("max_frames", 20000)))
+                      decision_frames=decision_frames, max_frames=int(env.get("max_frames", 20000)),
+                      rewinds=int(env.get("rewinds", 0)), snapshot_every=int(env.get("snapshot_every", 240)),
+                      snapshots=int(env.get("snapshots", 3)))
     log_f = open(run / "log.csv", "w", newline="")
     log = None
     total_steps = 0

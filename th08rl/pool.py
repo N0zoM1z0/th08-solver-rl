@@ -17,7 +17,7 @@ class WorkerError(RuntimeError):
 class Worker:
     def __init__(self, binary: Path, dat: Path, work_dir: Path, weights_dir: Path, *, worker: int, capacity: int,
                  seed: int, difficulty: int, shot: int, stage: int, stages: int, decision_frames: int,
-                 max_frames: int):
+                 max_frames: int, rewinds: int = 0, snapshot_every: int = 240, snapshots: int = 3):
         self.worker = worker
         self.dir = work_dir / f"worker-{worker:02d}"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -28,7 +28,8 @@ class Worker:
                 "--shm", str(self.shm_path), "--capacity", str(capacity), "--weights-dir", str(weights_dir),
                 "--worker", str(worker), "--seed", str(seed), "--difficulty", str(difficulty), "--shot", str(shot),
                 "--stage", str(stage), "--stages", str(stages), "--decision-frames", str(decision_frames),
-                "--max-frames", str(max_frames)]
+                "--max-frames", str(max_frames), "--rewinds", str(rewinds), "--snapshot-every",
+                str(snapshot_every), "--snapshots", str(snapshots)]
         self.log = open(self.dir / "worker.log", "ab")
         # The game writes th08.cfg and score.dat into its working directory.
         self.proc = subprocess.Popen(args, pass_fds=(cmd_r, msg_w), stdin=subprocess.DEVNULL, stdout=self.log,

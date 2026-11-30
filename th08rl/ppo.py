@@ -22,8 +22,9 @@ class RewardWeights:
 
 
 def interval_reward(recs: np.ndarray, w: RewardWeights) -> np.ndarray:
-    return (w.alive * recs["frames"].astype(np.float32) + w.miss * recs["miss"] + w.clear * recs["cleared"]
-            + w.graze * recs["graze"] + w.damage * recs["damage"])
+    f = lambda k: recs[k].astype(np.float32)
+    return (w.alive * f("frames") + w.miss * f("miss") + w.clear * f("cleared") + w.graze * f("graze")
+            + w.damage * f("damage"))
 
 
 @dataclass
@@ -49,31 +50,26 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
             values = model.value(torch.from_numpy(np.ascontiguousarray(recs["obs"]))).numpy()
         rewards = interval_reward(recs, w)
         is_dec = recs["action"] >= 0
+        done = recs["done"].astype(bool)
+        outcome = recs["outcome"]
         n = len(recs)
+        # Transition i -> i+1 for every decision i (the last record is never one).
+        nxt_done, nxt_out = done[1:], outcome[1:]
+        bootstrap = ~nxt_done | (nxt_out == P.OUTCOME_TIMEOUT)
+        r = rewards[1:].astype(np.float64)
+        if w.clear_as_survival:
+            r = r + survival_value * (nxt_done & (nxt_out == P.OUTCOME_CLEAR))
+        if w.danger_shaping:
+            danger = recs["danger"].astype(np.float64)
+            r = r + w.danger_shaping * (danger[:-1] - gamma * bootstrap * danger[1:])
+        delta = r + gamma * bootstrap * values[1:] - values[:-1]
+        cont = (~nxt_done & is_dec[1:]).astype(np.float64)
+        delta, cont = delta.tolist(), cont.tolist()
         adv = np.zeros(n, np.float32)
+        a = 0.0
         for i in range(n - 2, -1, -1):
-            if not is_dec[i]:
-                continue
-            j = i + 1
-            r = rewards[j]
-            if recs["done"][j]:
-                outcome = recs["outcome"][j]
-                if outcome == P.OUTCOME_TIMEOUT:
-                    v_next = values[j]
-                elif outcome == P.OUTCOME_CLEAR and w.clear_as_survival:
-                    v_next = 0.0
-                    r = r + survival_value
-                else:
-                    v_next = 0.0
-                cont = 0.0
-            else:
-                v_next = values[j]
-                cont = 1.0 if is_dec[j] else 0.0
-            if w.danger_shaping:
-                terminal = recs["done"][j] and recs["outcome"][j] != P.OUTCOME_TIMEOUT
-                r = r + w.danger_shaping * (recs["danger"][i] - (0.0 if terminal else gamma * recs["danger"][j]))
-            delta = r + gamma * v_next - values[i]
-            adv[i] = delta + gamma * lam * cont * (adv[j] if is_dec[j] else 0.0)
+            a = delta[i] + gamma * lam * cont[i] * a
+            adv[i] = a
         idx = np.nonzero(is_dec[:-1])[0]
         obs_l.append(recs["obs"][idx])
         act_l.append(recs["action"][idx])
