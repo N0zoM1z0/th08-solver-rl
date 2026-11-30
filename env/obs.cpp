@@ -240,6 +240,66 @@ float build_observation(th08::headless::Session &session, const th08::headless::
         f[2] = it.power ? 1 : 0;
         f[3] = it.collecting ? 1 : 0;
     }
+    o += OBS_ITEMS * OBS_ITEM_FEATURES;
+
+    // ---- Clearance of each action: the player holds the action for up to
+    // OBS_HORIZON frames (movement speeds and area as Player::Move), bullets
+    // (fired or spawning) and collidable enemies keep their velocity. Per
+    // action: the smallest hitbox gap within 8 frames and within the horizon,
+    // and how soon the first contact comes.
+    struct Mover { float dx, dy, vx, vy, ex, ey; };
+    std::vector<Mover> movers;
+    constexpr float kMaxPlayerSpeed = 6.0f;
+    for (const auto &b : bullets) {
+        if (b.state < 1 || b.state > 4) continue;
+        const float dx = b.x - px, dy = b.y - py;
+        const float ex = b.full_width / 2 + hx, ey = b.full_height / 2 + hy;
+        const float gap = std::max(std::fabs(dx) - ex, std::fabs(dy) - ey);
+        const float reach = (std::fabs(b.vx) + std::fabs(b.vy) + kMaxPlayerSpeed) * OBS_HORIZON;
+        if (gap < reach) movers.push_back({dx, dy, b.vx, b.vy, ex, ey});
+    }
+    for (const auto &e : enemies) {
+        const float gap = std::max(std::fabs(e.dx) - e.ex, std::fabs(e.dy) - e.ey);
+        if (gap < (std::fabs(e.vx) + std::fabs(e.vy) + kMaxPlayerSpeed) * OBS_HORIZON)
+            movers.push_back({e.dx, e.dy, e.vx, e.vy, e.ex, e.ey});
+    }
+    const th08::Player &pl = th08::g_Player;
+    const float x0 = th08::g_GameManager.playerMovementTopLeftPos.x, y0 = th08::g_GameManager.playerMovementTopLeftPos.y;
+    const float x1 = x0 + th08::g_GameManager.playerMovementAreaSize.x;
+    const float y1 = y0 + th08::g_GameManager.playerMovementAreaSize.y;
+    static const int dir_x[N_DIRECTIONS] = {0, 0, 0, -1, 1, -1, 1, -1, 1};
+    static const int dir_y[N_DIRECTIONS] = {0, -1, 1, 0, 0, -1, -1, 1, 1};
+    for (int a = 0; a < N_ACTIONS; a++) {
+        float *f = o + a * OBS_CLEARANCE_FEATURES;
+        const bool focus = a >= N_DIRECTIONS;
+        const th08::PlayerRawShtFile *sht = focus ? pl.secondaryShtFile : pl.primaryShtFile;
+        const int d = a % N_DIRECTIONS;
+        float speed = 0;
+        if (sht && d) {
+            const bool diag = dir_x[d] && dir_y[d];
+            speed = focus ? (diag ? sht->focusedDiagonalSpeed : sht->focusedAxisSpeed)
+                          : (diag ? sht->normalDiagonalSpeed : sht->normalAxisSpeed);
+        }
+        const float vx = dir_x[d] * speed * pl.horizontalSpeedMultiplier;
+        const float vy = dir_y[d] * speed * pl.verticalSpeedMultiplier;
+        float near_gap = 1e9f, far_gap = 1e9f;
+        int contact = 0;
+        float qx = px, qy = py;
+        for (int t = 1; t <= OBS_HORIZON; t++) {
+            qx = clipf(qx + vx, x0, x1);
+            qy = clipf(qy + vy, y0, y1);
+            const float ox = qx - px, oy = qy - py;  // player offset from now
+            float g = 1e9f;
+            for (const auto &m : movers)
+                g = std::min(g, std::max(std::fabs(m.dx + t * m.vx - ox) - m.ex, std::fabs(m.dy + t * m.vy - oy) - m.ey));
+            if (t <= 8) near_gap = std::min(near_gap, g);
+            far_gap = std::min(far_gap, g);
+            if (g < 0 && !contact) contact = t;
+        }
+        f[0] = clipf(near_gap / 8.0f, -1, 4);
+        f[1] = clipf(far_gap / 16.0f, -1, 4);
+        f[2] = contact ? float(OBS_HORIZON + 1 - contact) / OBS_HORIZON : 0;
+    }
     return danger;
 }
 

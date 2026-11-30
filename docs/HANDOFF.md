@@ -30,10 +30,10 @@ before score, at most 16 CPU cores.
 
 | Path | Contents |
 | --- | --- |
-| `env/protocol.hpp`, `th08rl/protocol.py` | record and message layouts (protocol 5); keep both in step |
-| `env/obs.cpp` | observation (648 values) and danger potential |
+| `env/protocol.hpp`, `th08rl/protocol.py` | record and message layouts (protocol 9); keep both in step |
+| `env/obs.cpp` | observation (782 values: bullets, bodies, lasers, enemies, items, per-action clearance) and danger potential |
 | `env/worker.cpp` | episodes as forked processes, fresh seeded session each; optional rewinds after misses |
-| `env/play.cpp` | `th08_play`: one traced episode with a policy |
+| `env/play.cpp` | `th08_play`: one traced episode with a policy; `--trace FRAME` prints every later decision (action probabilities, nearest bullets, clearance, boss, items) |
 | `th08rl/train.py`, `ppo.py`, `pool.py`, `model.py`, `evaluate.py` | trainer |
 | `configs/` | experiment configs; `experiments/` notes and `index.tsv` |
 | `retail_host/` | retail exe host experiment (80/108 corpus replays), see [RETAIL_HOST.md](RETAIL_HOST.md) |
@@ -80,6 +80,9 @@ The venv needs torch from the CPU index with PyPI as fallback:
    But greedy repeats any mistake in seed-independent sections (V003: 7 of
    12 Stage 5 runs missed at frame 1,558); sampling at temperature ~0.5
    was best there (`--sample --temperature 0.5`).
+9. Look at the decisions before a miss (`th08_play --trace`), not only at
+   the miss: E024 walked into a lone slow bullet with probability 1.00
+   while chasing an item, which pass rates alone never showed (E025).
 
 ## Next steps
 

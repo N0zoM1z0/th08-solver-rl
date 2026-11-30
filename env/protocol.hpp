@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 8  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS
+#define PROTO_VERSION 9  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
@@ -51,9 +51,15 @@
 // human has ~115).
 #define OBS_ITEMS 8
 #define OBS_ITEM_FEATURES 4
+// Appended in version 9: per action, the hitbox clearance if the action were
+// held for OBS_HORIZON frames with bullets and enemies moving on linearly
+// (policies walked into single slow bullets at Stage 1's boss with p ~1).
+#define OBS_HORIZON 24
+#define OBS_CLEARANCE_FEATURES 3
 #define OBS_DIM (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \
                  OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA + \
-                 OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES)
+                 OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES + \
+                 N_ACTIONS * OBS_CLEARANCE_FEATURES)
 
 enum { MSG_HELLO = 1, MSG_DONE = 2 };
 enum { CMD_COLLECT = 1, CMD_QUIT = 2 };

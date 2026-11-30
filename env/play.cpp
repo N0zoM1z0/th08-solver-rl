@@ -8,12 +8,14 @@
 //          [--member STAGE=FILE] play STAGE with another policy (a per-stage bundle); repeatable
 //          [--probe-damage N]    at the first boss frame, measure the boss life fixed inputs take in N frames
 //          [--temperature T]     with --sample: sample from softmax(logits / T)
+//          [--trace FRAME]       from FRAME on, print every decision: action probabilities and nearest bullets
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
 
 #include "EnemyManager.hpp"
 #include "GameManager.hpp"
+#include "ItemManager.hpp"
 #include "ReplayManager.hpp"
 #include "Spellcard.hpp"
 
@@ -44,7 +46,7 @@ int main(int argc, char **argv) {
     bool sample = false;
     std::string replay_out;
     std::vector<std::pair<int, std::string>> member_files;
-    int probe_damage = 0;
+    int probe_damage = 0, trace_from = -1;
     double temperature = 1.0;
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
@@ -70,6 +72,7 @@ int main(int argc, char **argv) {
         else if (k == "--decision-frames") decision_frames = v;
         else if (k == "--max-frames") max_frames = v;
         else if (k == "--every") every = v;
+        else if (k == "--trace") trace_from = v;
         else return 2;
     }
     Policy policy;
@@ -162,6 +165,56 @@ int main(int argc, char **argv) {
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
+        if (trace_from >= 0 && frames >= trace_from) {
+            // Action probabilities (at the temperature in use) and the nearest bullets.
+            static const char *dirs[N_DIRECTIONS] = {"-", "U", "D", "L", "R", "UL", "UR", "DL", "DR"};
+            float mx = logits[0], z = 0, p[N_ACTIONS];
+            for (int i = 1; i < N_ACTIONS; i++) mx = std::max(mx, logits[i]);
+            for (int i = 0; i < N_ACTIONS; i++) z += p[i] = std::exp(logits[i] - mx);
+            std::vector<std::pair<float, int>> top;
+            for (int i = 0; i < N_ACTIONS; i++) top.push_back({-p[i] / z, i});
+            std::sort(top.begin(), top.end());
+            std::printf("T %6d pos (%5.1f, %5.1f) act %s%s |", frames, s.x, s.y, dirs[a % N_DIRECTIONS],
+                        a >= N_DIRECTIONS ? "f" : "");
+            for (int j = 0; j < 4; j++)
+                std::printf(" %s%s %.2f", dirs[top[j].second % N_DIRECTIONS], top[j].second >= N_DIRECTIONS ? "f" : "",
+                            -top[j].first);
+            std::vector<std::pair<float, int>> near;
+            const auto &bl = session.bullets();
+            for (int i = 0; i < (int)bl.size(); i++)
+                near.push_back({std::max(std::fabs(bl[i].x - s.x) - bl[i].full_width / 2 - s.hurt_half_x,
+                                         std::fabs(bl[i].y - s.y) - bl[i].full_height / 2 - s.hurt_half_y), i});
+            std::sort(near.begin(), near.end());
+            std::printf(" |");
+            for (int j = 0; j < (int)near.size() && j < 3; j++) {
+                const auto &b = bl[near[j].second];
+                std::printf(" gap %5.1f d (%+6.1f, %+6.1f) v (%+5.2f, %+5.2f) s%u", near[j].first, b.x - s.x, b.y - s.y,
+                            b.vx, b.vy, b.state);
+            }
+            {
+                const float *c = obs + OBS_DIM - N_ACTIONS * OBS_CLEARANCE_FEATURES;
+                int safest = 0;
+                for (int i = 1; i < N_ACTIONS; i++)
+                    if (c[i * OBS_CLEARANCE_FEATURES + 2] < c[safest * OBS_CLEARANCE_FEATURES + 2] ||
+                        (c[i * OBS_CLEARANCE_FEATURES + 2] == c[safest * OBS_CLEARANCE_FEATURES + 2] &&
+                         c[i * OBS_CLEARANCE_FEATURES + 1] > c[safest * OBS_CLEARANCE_FEATURES + 1]))
+                        safest = i;
+                std::printf(" | clear %s%s %.2f %.2f %.2f, safest %s%s %.2f %.2f %.2f", dirs[a % N_DIRECTIONS],
+                            a >= N_DIRECTIONS ? "f" : "", c[a * 3], c[a * 3 + 1], c[a * 3 + 2],
+                            dirs[safest % N_DIRECTIONS], safest >= N_DIRECTIONS ? "f" : "", c[safest * 3],
+                            c[safest * 3 + 1], c[safest * 3 + 2]);
+            }
+            if (const th08::Enemy *bb = th08::g_EnemyManager.bosses[0])
+                std::printf(" | boss dx %+6.1f", bb->position.x - s.x);
+            float best = 1e9f, ix = 0, iy = 0;
+            int n_items = 0;
+            for (const th08::Item *it = th08::g_ItemManager.itemListHead.next; it; it = it->next, n_items++) {
+                const float dx = it->currentPosition.x - s.x, dy = it->currentPosition.y - s.y;
+                if (dx * dx + dy * dy < best) best = dx * dx + dy * dy, ix = dx, iy = dy;
+            }
+            if (n_items) std::printf(" | items %d nearest (%+6.1f, %+6.1f)", n_items, ix, iy);
+            std::printf("\n");
+        }
         decisions++;
         focused += a >= N_DIRECTIONS;
         still += a % N_DIRECTIONS == 0;
