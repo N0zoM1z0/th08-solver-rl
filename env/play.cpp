@@ -15,6 +15,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -64,11 +65,26 @@ int main(int argc, char **argv) {
     bool was_complete = s.stage_complete;
     std::uint64_t rng = 0x1234567ull + cfg.seed;
     build_observation(session, s, last, obs);
+    float danger = 0;
     auto log = [&](const char *what) {
         const th08::Enemy *b = th08::g_EnemyManager.bosses[0];
-        std::printf("%6d %-8s stage %d pos (%5.1f, %5.1f) state %d bullets %4d spell %d (%s) boss %s life %d/%d"
+        // Nearest hazards by hitbox gap: bullets and enemy bodies.
+        float bullet_gap = 1e9f, body_gap = 1e9f;
+        for (const auto &bl : session.bullets())
+            bullet_gap = std::min(bullet_gap, std::max(std::fabs(bl.x - s.x) - bl.full_width / 2 - s.hurt_half_x,
+                                                       std::fabs(bl.y - s.y) - bl.full_height / 2 - s.hurt_half_y));
+        for (const auto &r : session.lethal_regions()) {
+            const auto &q = r.bounds;
+            body_gap = std::min(body_gap, std::max(std::fabs((q.left + q.right) / 2 - s.x) - (q.right - q.left) / 2 -
+                                                       s.hurt_half_x,
+                                                   std::fabs((q.top + q.bottom) / 2 - s.y) - (q.bottom - q.top) / 2 -
+                                                       s.hurt_half_y));
+        }
+        std::printf("%6d %-8s danger %.2f bullet_gap %.0f body_gap %.0f bodies %zu ", frames, what, danger, bullet_gap,
+                    body_gap, session.lethal_regions().size());
+        std::printf("stage %d pos (%5.1f, %5.1f) state %d bullets %4d spell %d (%s) boss %s life %d/%d"
                     " dialogue %d score %u\n",
-                    frames, what, s.stage, s.x, s.y, s.player_state, s.bullets, s.spell, s.spell_active ? "on" : "off",
+                    s.stage, s.x, s.y, s.player_state, s.bullets, s.spell, s.spell_active ? "on" : "off",
                     b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score);
     };
     for (;;) {
@@ -107,6 +123,6 @@ int main(int argc, char **argv) {
             }
             return 0;
         }
-        build_observation(session, s, last, obs);
+        danger = build_observation(session, s, last, obs);
     }
 }

@@ -117,6 +117,8 @@ def main():
                    "collect_s": round(t1 - t0, 2), "update_s": round(t2 - t1, 2),
                    "frames_per_s": round(frames / max(t1 - t0, 1e-9)), "elapsed_s": round(time.time() - t_start),
                    "value_mean": float(batch.values.mean()), "return_mean": float(batch.returns.mean()),
+                   "explained_var": round(float(1 - np.var(batch.returns - batch.values)
+                                                / max(np.var(batch.returns), 1e-8)), 4),
                    "damage_per_kframe": round(1000 * damage / max(frames, 1), 2),
                    "danger_mean": round(float(np.mean(np.concatenate([s["danger"] for s in streams]))), 4)}
             row |= episode_stats(streams)
