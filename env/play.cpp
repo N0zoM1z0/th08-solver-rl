@@ -64,6 +64,7 @@ int main(int argc, char **argv) {
     static float obs[OBS_DIM], logits[N_ACTIONS];
     auto s = session.state();
     int last = -1, cleared = 0, frames = 0;
+    long decisions = 0, focused = 0, still = 0;
     bool was_complete = s.stage_complete;
     std::uint64_t rng = 0x1234567ull + cfg.seed;
     build_observation(session, s, last, obs);
@@ -94,6 +95,9 @@ int main(int argc, char **argv) {
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
+        decisions++;
+        focused += a >= N_DIRECTIONS;
+        still += a % N_DIRECTIONS == 0;
         const char *end = nullptr;
         for (int f = 0; f < decision_frames && !end; f++) {
             int prev = s.player_state;
@@ -111,6 +115,8 @@ int main(int argc, char **argv) {
         last = a;
         if (end) {
             log(end);
+            std::printf("actions: %ld decisions, %.1f%% focused, %.1f%% no movement\n", decisions,
+                        100.0 * focused / decisions, 100.0 * still / decisions);
             if (!replay_out.empty() && std::strcmp(end, "CLEAR") == 0) {
                 // SaveReplay frees and mutates the recorder: run it in a child.
                 pid_t pid = fork();
