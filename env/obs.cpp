@@ -49,6 +49,12 @@ std::uint16_t action_input(int action) {
     return input;
 }
 
+std::uint16_t frame_input(int action, const th08::headless::State &state, std::uint32_t frame) {
+    std::uint16_t input = action_input(action);
+    if (state.dialogue_present && (frame & 1)) input &= ~std::uint16_t(0x01);
+    return input;
+}
+
 float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
                        float *obs) {
     std::memset(obs, 0, sizeof(float) * OBS_DIM);

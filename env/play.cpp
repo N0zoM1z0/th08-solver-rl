@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
         const char *end = nullptr;
         for (int f = 0; f < decision_frames && !end; f++) {
             int prev = s.player_state;
-            s = session.step(action_input(a));
+            s = session.step(frame_input(a, s, std::uint32_t(frames)));
             frames++;
             if (frames % every == 0) log("");
             if (s.player_state == 2 && prev != 2) end = "MISS";

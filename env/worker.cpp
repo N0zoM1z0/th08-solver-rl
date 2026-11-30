@@ -293,13 +293,12 @@ void run_episode(std::uint32_t index) {
         g_hdr->steps_left--;
         ep.decision++;
 
-        const std::uint16_t input = action_input(action);
         const int graze0 = s.graze;
         std::uint8_t outcome = OUTCOME_NONE;
         for (int f = 0; f < g_args.decision_frames; f++) {
             const int prev_state = s.player_state;
             const float prev_deaths = s.deaths;
-            s = session.step(input);
+            s = session.step(frame_input(action, s, ep.frames));
             iv.frames++;
             ep.frames++;
             if ((s.player_state == 2 && prev_state != 2) || s.deaths > prev_deaths) {

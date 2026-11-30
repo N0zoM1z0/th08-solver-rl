@@ -11,6 +11,11 @@ namespace th08rl {
 
 // Input bits of one action: 9 directions x focus, Shoot always held.
 std::uint16_t action_input(int action);
+// The input of one frame: the action's, except that during dialogue Shoot is
+// released on odd frames. Dialogue advances only on a fresh Shoot press (a
+// player taps Z); held Shoot leaves each line to its long timeout, which
+// delayed the Stage 1 boss by about 6,500 frames.
+std::uint16_t frame_input(int action, const th08::headless::State &state, std::uint32_t frame);
 
 // Fills obs[OBS_DIM] from the state after the most recent update. Returns the
 // state's danger: sum over lethal bullets, enemy bodies and active lasers of
