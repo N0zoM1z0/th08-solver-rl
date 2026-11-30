@@ -77,6 +77,9 @@ The venv needs torch from the CPU index with PyPI as fallback:
 8. Once a policy is decisive, greedy play beats sampling: E013 iteration 72
    on Stage 4A seeds 501-516 lived 10,029 frames greedy vs 6,804 sampled.
    Training logs report sampled play; evaluate members greedy as well.
+   But greedy repeats any mistake in seed-independent sections (V003: 7 of
+   12 Stage 5 runs missed at frame 1,558); sampling at temperature ~0.5
+   was best there (`--sample --temperature 0.5`).
 
 ## Next steps
 

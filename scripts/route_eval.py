@@ -23,9 +23,9 @@ STAGES = {0: "Stage 1", 1: "Stage 2", 2: "Stage 3", 3: "Stage 4A", 4: "Stage 4B"
 def run(seed, args, work):
     cmd = [str(ROOT / "build/rel/th08_play"), str(ROOT / "_reference/game/th08/th08.dat"), str(Path(args.policy).resolve()),
            "--seed", str(seed), "--stage", "0", "--stages", "6", "--difficulty", str(args.difficulty),
-           "--max-frames", "400000", "--every", "100000000"]
+           "--max-frames", "400000", "--every", "100000000", "--decision-frames", str(args.decision_frames)]
     if not args.greedy:
-        cmd.append("--sample")
+        cmd += ["--sample", "--temperature", str(args.temperature)]
     for m in args.member:
         st, path = m.split("=", 1)
         cmd += ["--member", f"{st}={Path(path).resolve()}"]
@@ -45,6 +45,8 @@ def main():
     ap.add_argument("--jobs", type=int, default=15)
     ap.add_argument("--difficulty", type=int, default=0)
     ap.add_argument("--greedy", action="store_true")
+    ap.add_argument("--temperature", type=float, default=1.0, help="sampling temperature (without --greedy)")
+    ap.add_argument("--decision-frames", type=int, default=1)
     ap.add_argument("--out")
     args = ap.parse_args()
     a, b = (int(x) for x in args.seeds.split("-"))
@@ -57,7 +59,8 @@ def main():
                "stages_cleared": {str(k): reached[k] for k in sorted(reached)},
                "miss_stage": dict(Counter(STAGES.get(r["stage"], str(r["stage"])) for r in results
                                           if r["result"] == "MISS")),
-               "policy": args.policy, "members": args.member, "greedy": args.greedy, "seeds": args.seeds}
+               "policy": args.policy, "members": args.member, "greedy": args.greedy,
+               "temperature": args.temperature, "seeds": args.seeds}
     print(json.dumps(summary))
     if args.out:
         Path(args.out).write_text(json.dumps({"summary": summary, "runs": results}, indent=1) + "\n")

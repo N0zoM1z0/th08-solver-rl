@@ -7,6 +7,7 @@
 //          [--practice]          start --stage in practice mode (as the worker's --start-stages)
 //          [--member STAGE=FILE] play STAGE with another policy (a per-stage bundle); repeatable
 //          [--probe-damage N]    at the first boss frame, measure the boss life fixed inputs take in N frames
+//          [--temperature T]     with --sample: sample from softmax(logits / T)
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
@@ -43,11 +44,13 @@ int main(int argc, char **argv) {
     std::string replay_out;
     std::vector<std::pair<int, std::string>> member_files;
     int probe_damage = 0;
+    double temperature = 1.0;
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
         if (k == "--sample") { sample = true; continue; }
         if (k == "--practice") { cfg.story = false; continue; }
         if (k == "--probe-damage" && i + 1 < argc) { probe_damage = std::atoi(argv[++i]); continue; }
+        if (k == "--temperature" && i + 1 < argc) { temperature = std::atof(argv[++i]); continue; }
         if (k == "--member" && i + 1 < argc) {
             std::string m = argv[++i];
             size_t eq = m.find('=');
@@ -153,6 +156,8 @@ int main(int argc, char **argv) {
         }
         const Policy &active = s.stage >= 0 && s.stage <= 8 && has_member[s.stage] ? members[s.stage] : policy;
         active.logits(obs, logits);
+        if (temperature != 1.0)
+            for (int i = 0; i < N_ACTIONS; i++) logits[i] = float(logits[i] / temperature);
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
