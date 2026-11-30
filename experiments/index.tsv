@@ -19,4 +19,5 @@ E015	configs/e015_easy_stage5_frame.toml	2026-11-30	Stage 5 member, per-frame, w
 V003	th08_play --temperature	2026-11-30	Stage 5 member E015 it113, 12 seeds	-	T=0.5 mean 8,364 frames vs sampled ~6,600 and greedy ~4,700 (greedy repeats one early miss)
 E016	configs/e016_easy_final_a_frame.toml	2026-11-30	Final A member, per-frame, max 50k frames, warm start E015 it125	10M (stopped)	no clear; mean 3.5-4k frames, longest ~9.2k; dies in the dense road
 V004	scripts/route_eval.py, bundle of E008/E009/E013/E015/E016	2026-11-30	60 complete Easy runs, T 0.5, per-frame	-	no complete run; Stage 1 43%, Stage 2 19% of those, none past Stage 3
-E017	configs/e017_easy_stage3_frame.toml	2026-11-30	Stage 3 member, per-frame, warm start E009 it300	25M	running
+E017	configs/e017_easy_stage3_frame.toml	2026-11-30	Stage 3 member, per-frame, warm start E009 it300	8.1M (stopped)	Stage 3 clears 13% sampled in training; it125: T 0.5 6/30, greedy 5/30 (E009 0/12)
+E018	configs/e018_easy_stages12_frame.toml	2026-11-30	Stages 1-2 member, per-frame, warm start E017 it125	25M	running
