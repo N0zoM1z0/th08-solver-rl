@@ -5,6 +5,7 @@
 //          [--stages N] [--decision-frames N] [--max-frames N] [--every N] [--sample]
 //          [--replay-out FILE]   save the game's replay of a cleared episode
 //          [--practice]          start --stage in practice mode (as the worker's --start-stages)
+//          [--member STAGE=FILE] play STAGE with another policy (a per-stage bundle); repeatable
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
@@ -22,6 +23,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace th08rl;
 
@@ -37,10 +40,18 @@ int main(int argc, char **argv) {
     int stages = 1, decision_frames = 2, max_frames = 30000, every = 300;
     bool sample = false;
     std::string replay_out;
+    std::vector<std::pair<int, std::string>> member_files;
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
         if (k == "--sample") { sample = true; continue; }
         if (k == "--practice") { cfg.story = false; continue; }
+        if (k == "--member" && i + 1 < argc) {
+            std::string m = argv[++i];
+            size_t eq = m.find('=');
+            if (eq == std::string::npos) return 2;
+            member_files.push_back({std::atoi(m.substr(0, eq).c_str()), m.substr(eq + 1)});
+            continue;
+        }
         if (k == "--replay-out" && i + 1 < argc) { replay_out = argv[++i]; continue; }
         if (i + 1 >= argc) return 2;
         int v = std::atoi(argv[++i]);
@@ -59,6 +70,17 @@ int main(int argc, char **argv) {
     if (!err.empty()) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;
+    }
+    Policy members[9];
+    bool has_member[9] = {};
+    for (const auto &m : member_files) {
+        if (m.first < 0 || m.first > 8) return 2;
+        err = members[m.first].load(m.second, OBS_DIM, N_ACTIONS);
+        if (!err.empty()) {
+            std::fprintf(stderr, "%s\n", err.c_str());
+            return 1;
+        }
+        has_member[m.first] = true;
     }
     th08::headless::Session session(cfg);
     static float obs[OBS_DIM], logits[N_ACTIONS];
@@ -91,7 +113,8 @@ int main(int argc, char **argv) {
                     b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score);
     };
     for (;;) {
-        policy.logits(obs, logits);
+        const Policy &active = s.stage >= 0 && s.stage <= 8 && has_member[s.stage] ? members[s.stage] : policy;
+        active.logits(obs, logits);
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
