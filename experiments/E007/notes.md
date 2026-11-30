@@ -5,8 +5,8 @@ Episodes start at one of Scarlet Team's Easy route stages, chosen
 uniformly: Stage 1 as a story run, Stages 2, 3, 4A, 5 and Final A in the
 game's practice mode (power 112 at Stage 2, 128 later). Episodes end at the
 first miss or the stage clear, with rewinds. Warm start from E006's
-iteration 200. Stopped at iteration 200 (12.3M decisions) to weight the
-start stages.
+iteration 200. Stopped at iteration 216 (13.3M decisions) to weight the
+start stages; E008 starts from the iteration 200 checkpoint.
 
 Per 25 iterations, stage-start episodes: clears/episodes, mean frames.
 
