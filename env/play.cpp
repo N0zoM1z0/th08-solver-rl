@@ -3,12 +3,17 @@
 // action set and episode end).
 // Usage: th08_play <th08.dat> <policy.bin> [--seed N] [--difficulty N] [--shot N] [--stage N]
 //          [--stages N] [--decision-frames N] [--max-frames N] [--every N] [--sample]
+//          [--replay-out FILE]   save the game's replay of a cleared episode
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
 
 #include "EnemyManager.hpp"
+#include "ReplayManager.hpp"
 #include "Spellcard.hpp"
+
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include <cmath>
 #include <cstdio>
@@ -29,9 +34,11 @@ int main(int argc, char **argv) {
     cfg.shot = 2;
     int stages = 1, decision_frames = 2, max_frames = 30000, every = 300;
     bool sample = false;
+    std::string replay_out;
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
         if (k == "--sample") { sample = true; continue; }
+        if (k == "--replay-out" && i + 1 < argc) { replay_out = argv[++i]; continue; }
         if (i + 1 >= argc) return 2;
         int v = std::atoi(argv[++i]);
         if (k == "--seed") cfg.seed = std::uint16_t(v);
@@ -86,6 +93,18 @@ int main(int argc, char **argv) {
         last = a;
         if (end) {
             log(end);
+            if (!replay_out.empty() && std::strcmp(end, "CLEAR") == 0) {
+                // SaveReplay frees and mutates the recorder: run it in a child.
+                pid_t pid = fork();
+                if (pid == 0) {
+                    th08::ReplayManager::SaveReplay(replay_out.c_str(), "TH08RL  ");
+                    _exit(0);
+                }
+                int status = 0;
+                waitpid(pid, &status, 0);
+                std::printf("replay %s: %s\n", replay_out.c_str(),
+                            WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "saved" : "failed");
+            }
             return 0;
         }
         build_observation(session, s, last, obs);

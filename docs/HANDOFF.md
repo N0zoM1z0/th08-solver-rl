@@ -13,7 +13,7 @@ before score, at most 16 CPU cores.
 | --- | --- |
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
-| Easy Stage 1 | not cleared yet: E001 survives about 9,000 frames without shooting the boss; E002 (boss damage reward) stays near-uniform; E003 (danger shaping, entropy 0.001) running |
+| Easy Stage 1 | not cleared yet: E001 survives without shooting the boss; E002 stays near-uniform; E003 found the dialogue stall; E004 (dialogue tapping, rewinds) running |
 
 ## Owner's conventions
 
@@ -43,7 +43,7 @@ before score, at most 16 CPU cores.
 cmake -S . -B build/rel -DCMAKE_BUILD_TYPE=Release && cmake --build build/rel --parallel 8
 .venv/bin/python -m th08rl.train configs/<config>.toml
 .venv/bin/python -m th08rl.evaluate runs/<run>/checkpoints/<it>.pt --episodes 60 [--greedy]
-build/rel/th08_play _reference/game/th08/th08.dat <policy.bin> --seed 1 --every 300
+build/rel/th08_play _reference/game/th08/th08.dat <policy.bin> --seed 1 --every 300 [--replay-out x.rpy]
 ```
 
 The venv needs torch from the CPU index with PyPI as fallback:
@@ -60,13 +60,18 @@ The venv needs torch from the CPU index with PyPI as fallback:
    pattern kills that shell too; stop a run by the trainer's pid.
 4. Session creation writes `th08.cfg` and `score.dat` into the working
    directory: run programs from `run/` or a worker directory.
+5. Dialogue advances only on fresh Shoot presses; with Shoot held, Stage 1's
+   pre-boss dialogue took ~6,500 frames. `frame_input` taps Shoot during
+   dialogue (E003 notes).
+6. Trace episodes with `th08_play` before tuning rewards: the dialogue stall
+   and the bottom-edge wandering were both obvious there and invisible in
+   the training curves.
 
 ## Next steps
 
-1. Judge E003 (danger shaping, low entropy). If survival or boss damage
-   stalls, start E004 with rewinds (`env.rewinds = 3`): episodes restart
-   from a snapshot shortly before each miss, which multiplies the miss
-   samples in hard sections.
+1. Judge E004. A complete run ends at the sixth stage clear (Final A or B
+   has stage index 6 or 7), so `env.stages = 6` trains or evaluates whole
+   runs.
 2. Once Easy Stage 1 clears reliably, train stage-start episodes for every
    Easy stage, then complete runs (`env.stages = 6`).
 3. Export replays of cleared runs and check one on retail under Wine.
