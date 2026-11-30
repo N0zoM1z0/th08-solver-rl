@@ -6,6 +6,7 @@
 //          [--replay-out FILE]   save the game's replay of a cleared episode
 //          [--practice]          start --stage in practice mode (as the worker's --start-stages)
 //          [--member STAGE=FILE] play STAGE with another policy (a per-stage bundle); repeatable
+//          [--probe-damage N]    at the first boss frame, measure the boss life fixed inputs take in N frames
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
@@ -41,10 +42,12 @@ int main(int argc, char **argv) {
     bool sample = false;
     std::string replay_out;
     std::vector<std::pair<int, std::string>> member_files;
+    int probe_damage = 0;
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
         if (k == "--sample") { sample = true; continue; }
         if (k == "--practice") { cfg.story = false; continue; }
+        if (k == "--probe-damage" && i + 1 < argc) { probe_damage = std::atoi(argv[++i]); continue; }
         if (k == "--member" && i + 1 < argc) {
             std::string m = argv[++i];
             size_t eq = m.find('=');
@@ -113,6 +116,41 @@ int main(int argc, char **argv) {
                     b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score);
     };
     for (;;) {
+        const th08::Enemy *probe_boss = th08::g_EnemyManager.bosses[0];
+        if (probe_damage && probe_boss && (probe_boss->flags1 & 1) && !s.dialogue_present && s.player_state == 0) {
+            // Diagnostic: fixed inputs from this state, each in a forked copy.
+            static const char *names[4] = {"focused, still", "unfocused, still", "focused, under boss",
+                                           "unfocused, under boss"};
+            std::printf("probe at frame %d: boss life %d/%d at x %.0f, player at (%.0f, %.0f)\n", frames,
+                        probe_boss->life, probe_boss->maxLife, probe_boss->position.x, s.x, s.y);
+            std::fflush(stdout);
+            for (int mode = 0; mode < 4; mode++) {
+                pid_t pid = fork();
+                if (pid == 0) {
+                    const int life0 = probe_boss->life;
+                    long lost = 0;
+                    int prev = life0, f = 0;
+                    for (; f < probe_damage; f++) {
+                        std::uint16_t in = 0x01 | ((mode & 1) ? 0 : 0x04);
+                        const th08::Enemy *b = th08::g_EnemyManager.bosses[0];
+                        if (mode >= 2 && b) in |= b->position.x < s.x - 4 ? 0x40 : b->position.x > s.x + 4 ? 0x80 : 0;
+                        s = session.step(in);
+                        b = th08::g_EnemyManager.bosses[0];
+                        const int now = b ? b->life : 0;
+                        if (now < prev) lost += prev - now;
+                        prev = now;
+                        if (s.player_state == 2) break;
+                    }
+                    std::printf("  %-22s boss life lost %6ld in %d frames (%.2f per frame)%s\n", names[mode], lost, f,
+                                f ? double(lost) / f : 0.0, f < probe_damage ? ", player hit" : "");
+                    std::fflush(stdout);
+                    _exit(0);
+                }
+                int st;
+                waitpid(pid, &st, 0);
+            }
+            return 0;
+        }
         const Policy &active = s.stage >= 0 && s.stage <= 8 && has_member[s.stage] ? members[s.stage] : policy;
         active.logits(obs, logits);
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
