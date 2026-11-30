@@ -42,6 +42,13 @@ def episode_stats(streams) -> dict:
             out[f"{name}_rate"] = float(np.mean(fresh["outcome"] == code))
         out["episode_frames_mean"] = float(fresh["episode_frames"].mean())
         out["episode_frames_max"] = int(fresh["episode_frames"].max())
+        # Per start stage (an episode ends in the stage it started in unless
+        # it chains stages): episodes, clears, mean frames.
+        for st in np.unique(fresh["stage"]):
+            e = fresh[fresh["stage"] == st]
+            out[f"s{int(st)}_eps"] = int(len(e))
+            out[f"s{int(st)}_clears"] = int(np.sum(e["outcome"] == P.OUTCOME_CLEAR))
+            out[f"s{int(st)}_frames"] = round(float(e["episode_frames"].mean()))
     return out
 
 
@@ -87,7 +94,8 @@ def main():
                       decision_frames=decision_frames, max_frames=int(env.get("max_frames", 20000)),
                       rewinds=int(env.get("rewinds", 0)), snapshot_every=int(env.get("snapshot_every", 240)),
                       snapshots=int(env.get("snapshots", 3)),
-                      danger_scale=float(env.get("danger_scale", 6.0)))
+                      danger_scale=float(env.get("danger_scale", 6.0)),
+                      start_stages=env.get("start_stages", ()))
     log_f = open(run / "log.csv", "w", newline="")
     log = None
     total_steps = 0
@@ -127,6 +135,8 @@ def main():
             if log is None:
                 keys = list(row) + [k for k in ("clear_rate", "miss_rate", "timeout_rate", "error_rate",
                                                 "episode_frames_mean", "episode_frames_max") if k not in row]
+                keys += [f"s{st}_{f}" for st in range(9) for f in ("eps", "clears", "frames")
+                         if f"s{st}_{f}" not in keys]
                 log = csv.DictWriter(log_f, fieldnames=keys, extrasaction="ignore")
                 log.writeheader()
             log.writerow(row)

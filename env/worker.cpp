@@ -12,6 +12,12 @@
 //          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
 //          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
 //          [--rewinds N] [--snapshot-every N] [--snapshots N] [--danger-scale PIXELS]
+//          [--start-stages S,S,...]
+//
+// --start-stages: each stage-start episode begins at one of these stages,
+// chosen from its seed. Stage 0 starts a story run; later stages start the
+// game's practice mode for that stage (its own power and lives), which ends
+// at the stage clear.
 //
 // Rewinds (training only): an episode keeps forked snapshots of itself every
 // --snapshot-every frames (the last --snapshots of them). After a miss it
@@ -34,6 +40,7 @@
 #include <string>
 #include <csignal>
 #include <deque>
+#include <vector>
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -50,6 +57,7 @@ struct Args {
     int max_frames = 20000;
     int rewinds = 0, snapshot_every = 240, snapshots = 3;
     float danger_scale = 6.0f;
+    std::vector<int> start_stages;  // empty: --stage
 };
 Args g_args;
 ShmHeader *g_hdr;
@@ -217,6 +225,10 @@ void run_episode(std::uint32_t index) {
     cfg.dat_path = g_args.dat.c_str();
     cfg.story = true;
     cfg.stage = g_args.stage;
+    if (!g_args.start_stages.empty()) {
+        cfg.stage = g_args.start_stages[splitmix64(mix) % g_args.start_stages.size()];
+        cfg.story = cfg.stage == 0;
+    }
     cfg.difficulty = g_args.difficulty;
     cfg.shot = g_args.shot;
     cfg.seed = ep.seed;
@@ -369,6 +381,13 @@ void parse(int argc, char **argv) {
         else if (k == "--snapshot-every") g_args.snapshot_every = std::atoi(v);
         else if (k == "--snapshots") g_args.snapshots = std::atoi(v);
         else if (k == "--danger-scale") g_args.danger_scale = float(std::atof(v));
+        else if (k == "--start-stages") {
+            for (const char *c = v; *c;) {
+                g_args.start_stages.push_back(std::atoi(c));
+                while (*c && *c != ',') c++;
+                if (*c == ',') c++;
+            }
+        }
         else die(("unknown option " + k).c_str());
     }
     if (g_args.dat.empty() || g_args.shm.empty() || g_args.fd_in < 0 || g_args.fd_out < 0 || g_args.capacity <= 0)
