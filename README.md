@@ -12,9 +12,12 @@ MPC of [th08-solver](https://github.com/N0zoM1z0/th08-solver); see
 
 ## Status
 
-Design agreed (November 30, 2026): Scarlet Team, Easy first, survival before
-score, on the headless Linux port of the source reconstruction. Next: the
-training environment. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Scarlet Team, Easy, survival before score, on the headless Linux port of the
+source reconstruction (November 30, 2026). Learned per-stage policies clear
+Easy Stage 1 from the stage start in up to ~40% of runs and Stage 2 in
+~20-25%; Stage 3 rarely; Stages 4A, 5 and Final A not yet. No complete run
+yet. See [docs/RESULTS.md](docs/RESULTS.md), [docs/HANDOFF.md](docs/HANDOFF.md)
+and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Requirements
 
