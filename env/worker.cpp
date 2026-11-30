@@ -184,6 +184,7 @@ void fill(Record &r, const Episode &ep, const Interval &iv, const th08::headless
     r.bullets = std::uint16_t(s.bullets);
     if (obs) std::memcpy(r.obs, obs, sizeof r.obs);
     r.danger = g_danger;
+    r.wall = wall_proximity(s);
     r.rewinds = ep.rewinds;
 }
 

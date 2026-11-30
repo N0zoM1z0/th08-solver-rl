@@ -1,0 +1,43 @@
+# E010: a Stage 4A member (TH075 Story scheme). Every episode starts Easy
+# Stage 4A in practice mode; warm start E008 it150, where Stage 4A plateaued at
+# ~3,700-4,000 frames with no clear.
+[run]
+id = "E010-easy-stage4a"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [3]  # Stage 4A, practice mode
+stages = 1
+decision_frames = 2
+max_frames = 30000
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.995
+lambda = 0.95
+seed = 10
+checkpoint_every = 25
+init_checkpoint = "runs/E008-easy-route-weighted/checkpoints/it00150.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001

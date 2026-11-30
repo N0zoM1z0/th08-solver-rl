@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 6  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES
+#define PROTO_VERSION 7  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
@@ -89,6 +89,7 @@ struct Record {
     float danger;             // hazard proximity of obs (obs.hpp), for reward shaping
     uint8_t rewinds;          // 0: the episode started at the stage start; n: n-th rewind after a miss
     uint8_t reserved8[3];
+    float wall;               // side-wall proximity of the player (obs.hpp), for reward shaping
     // State now:
     int8_t stage;
     uint8_t player_state;

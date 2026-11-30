@@ -18,6 +18,8 @@ class RewardWeights:
     # danger_shaping * (danger(s) - gamma * danger(s')) to every transition,
     # with danger 0 after a terminal one. It leaves optimal policies unchanged.
     danger_shaping: float = 0.0
+    # The same shaping with potential -wall (side-wall proximity, env/obs.hpp).
+    wall_shaping: float = 0.0
     clear_as_survival: bool = True  # the final clear is worth surviving forever: alive*frames/(1-gamma)
 
 
@@ -62,6 +64,9 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
         if w.danger_shaping:
             danger = recs["danger"].astype(np.float64)
             r = r + w.danger_shaping * (danger[:-1] - gamma * bootstrap * danger[1:])
+        if w.wall_shaping:
+            wall = recs["wall"].astype(np.float64)
+            r = r + w.wall_shaping * (wall[:-1] - gamma * bootstrap * wall[1:])
         delta = r + gamma * bootstrap * values[1:] - values[:-1]
         cont = (~nxt_done & is_dec[1:]).astype(np.float64)
         delta, cont = delta.tolist(), cont.tolist()

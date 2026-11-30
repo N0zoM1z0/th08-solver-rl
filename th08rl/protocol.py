@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 PROTO_MAGIC = 0x52383054
-PROTO_VERSION = 6
+PROTO_VERSION = 7
 
 N_DIRECTIONS = 9
 N_ACTIONS = 18
@@ -36,7 +36,7 @@ SHM_HEADER = np.dtype([
 RECORD = np.dtype([
     ("action", "<i4"), ("logp", "<f4"), ("episode", "<u4"), ("decision", "<u4"), ("episode_frames", "<u4"),
     ("seed", "<u2"), ("done", "u1"), ("outcome", "u1"),
-    ("frames", "<u2"), ("miss", "u1"), ("cleared", "u1"), ("graze", "<f4"), ("damage", "<f4"), ("danger", "<f4"), ("rewinds", "u1"), ("reserved8", "u1", (3,)),
+    ("frames", "<u2"), ("miss", "u1"), ("cleared", "u1"), ("graze", "<f4"), ("damage", "<f4"), ("danger", "<f4"), ("rewinds", "u1"), ("reserved8", "u1", (3,)), ("wall", "<f4"),
     ("stage", "i1"), ("player_state", "u1"), ("bullets", "<u2"),
     ("obs", "<f4", (OBS_DIM,)),
 ])
@@ -45,7 +45,7 @@ CMD = struct.Struct("<6I")         # magic, type, weights_version, steps, greedy
 WORKER_MSG = struct.Struct("<8I")  # magic, type, version, obs_dim, n_actions, record_size, n_records, episodes
 
 assert SHM_HEADER.itemsize == 64
-assert RECORD.itemsize == 48 + 4 * OBS_DIM
+assert RECORD.itemsize == 52 + 4 * OBS_DIM
 
 
 def pack_collect(weights_version: int, steps: int, greedy: bool) -> bytes:

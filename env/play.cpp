@@ -138,6 +138,23 @@ int main(int argc, char **argv) {
         last = a;
         if (end) {
             log(end);
+            if (std::strcmp(end, "MISS") == 0) {
+                // The hazards nearest the player at the miss.
+                std::vector<std::pair<float, int>> near;
+                const auto &bl = session.bullets();
+                for (int i = 0; i < (int)bl.size(); i++)
+                    near.push_back({std::max(std::fabs(bl[i].x - s.x) - bl[i].full_width / 2,
+                                             std::fabs(bl[i].y - s.y) - bl[i].full_height / 2), i});
+                std::sort(near.begin(), near.end());
+                for (int j = 0; j < (int)near.size() && j < 6; j++) {
+                    const auto &b = bl[near[j].second];
+                    std::printf("  bullet gap %5.1f at (%+6.1f, %+6.1f) v (%+5.2f, %+5.2f) size %4.1f x %4.1f state %u\n",
+                                near[j].first, b.x - s.x, b.y - s.y, b.vx, b.vy, b.full_width, b.full_height, b.state);
+                }
+                for (const auto &l : session.lasers())
+                    std::printf("  laser at (%+6.1f, %+6.1f) angle %.2f width %.1f state %u\n", l.origin_x - s.x,
+                                l.origin_y - s.y, l.angle, l.width, l.state);
+            }
             std::printf("actions: %ld decisions, %.1f%% focused, %.1f%% no movement\n", decisions,
                         100.0 * focused / decisions, 100.0 * still / decisions);
             if (!replay_out.empty() && std::strcmp(end, "CLEAR") == 0) {

@@ -22,6 +22,10 @@ std::uint16_t frame_input(int action, const th08::headless::State &state, std::u
 // exp(-gap / scale), gap being the distance between hitbox edges (0 on
 // contact) and scale set_danger_scale's value (6 px unless set).
 void set_danger_scale(float pixels);
+// Side-wall proximity of the player: exp(-d_left / 24 px) + exp(-d_right / 24 px)
+// within the movement area (x 8..376). Pinned against a side wall, slow sweeps
+// trapped the player in the corners (E010).
+float wall_proximity(const th08::headless::State &state);
 float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
                        float *obs);
 

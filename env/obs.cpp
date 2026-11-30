@@ -52,6 +52,10 @@ std::uint16_t action_input(int action) {
 
 void set_danger_scale(float pixels) { g_danger_scale = pixels; }
 
+float wall_proximity(const th08::headless::State &state) {
+    return std::exp(-std::max(state.x - 8.0f, 0.0f) / 24.0f) + std::exp(-std::max(376.0f - state.x, 0.0f) / 24.0f);
+}
+
 std::uint16_t frame_input(int action, const th08::headless::State &state, std::uint32_t frame) {
     std::uint16_t input = action_input(action);
     if (state.dialogue_present && (frame & 1)) input &= ~std::uint16_t(0x01);
