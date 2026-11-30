@@ -1,0 +1,39 @@
+# E003: Easy Stage 1 from scratch with the version 3/4 observation (boss
+# position and life, spell time), danger shaping and a smaller entropy bonus.
+# E002 kept a near-uniform policy (entropy rose to 2.74 of 2.89) because only
+# ~15 of 61k decisions per batch carried a miss.
+[run]
+id = "E003-easy-stage1-shaped"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+stage = 0           # Stage 1
+stages = 1
+decision_frames = 2
+max_frames = 20000
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 40e6
+update_threads = 16
+hidden = 256
+layers = 2
+gamma = 0.995
+lambda = 0.95
+seed = 3
+checkpoint_every = 25
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 0.1
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001

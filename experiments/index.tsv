@@ -1,0 +1,4 @@
+id	config	started	setting	steps	result
+E001	configs/e001_easy_stage1.toml	2026-11-30	Easy Stage 1, Scarlet Team, stage-start episodes, survival reward	10.4M (stopped)	no clears; mean survival ~9k frames, dies in the boss phase (no reason to shoot the boss)
+E002	configs/e002_easy_stage1_damage.toml	2026-11-30	as E001 + boss damage reward, miss -10, warm start E001 it150	7.9M (stopped)	no clears; near-uniform policy (entropy 2.74), bottom-edge wandering; V001 greedy 0/30
+E003	configs/e003_easy_stage1_shaped.toml	2026-11-30	obs v3 (boss, spell time), danger shaping 0.1, entropy 0.001, from scratch	40M	running

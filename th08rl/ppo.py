@@ -13,12 +13,17 @@ class RewardWeights:
     miss: float = -5.0      # the player was hit (the episode ends)
     clear: float = 0.0      # per stage cleared; the final clear also adds the survival value below
     graze: float = 0.0      # per graze point
+    damage: float = 0.0     # per point of boss life taken
+    # Potential-based shaping with potential -danger (env/obs.hpp): adds
+    # danger_shaping * (danger(s) - gamma * danger(s')) to every transition,
+    # with danger 0 after a terminal one. It leaves optimal policies unchanged.
+    danger_shaping: float = 0.0
     clear_as_survival: bool = True  # the final clear is worth surviving forever: alive*frames/(1-gamma)
 
 
 def interval_reward(recs: np.ndarray, w: RewardWeights) -> np.ndarray:
     return (w.alive * recs["frames"].astype(np.float32) + w.miss * recs["miss"] + w.clear * recs["cleared"]
-            + w.graze * recs["graze"])
+            + w.graze * recs["graze"] + w.damage * recs["damage"])
 
 
 @dataclass
@@ -64,6 +69,9 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
             else:
                 v_next = values[j]
                 cont = 1.0 if is_dec[j] else 0.0
+            if w.danger_shaping:
+                terminal = recs["done"][j] and recs["outcome"][j] != P.OUTCOME_TIMEOUT
+                r = r + w.danger_shaping * (recs["danger"][i] - (0.0 if terminal else gamma * recs["danger"][j]))
             delta = r + gamma * v_next - values[i]
             adv[i] = delta + gamma * lam * cont * (adv[j] if is_dec[j] else 0.0)
         idx = np.nonzero(is_dec[:-1])[0]

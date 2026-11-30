@@ -1,0 +1,93 @@
+// Plays one episode with an exported policy and logs what happens: the
+// diagnostic counterpart of the worker (same session setup, observation,
+// action set and episode end).
+// Usage: th08_play <th08.dat> <policy.bin> [--seed N] [--difficulty N] [--shot N] [--stage N]
+//          [--stages N] [--decision-frames N] [--max-frames N] [--every N] [--sample]
+#include "obs.hpp"
+#include "policy.hpp"
+#include "protocol.hpp"
+
+#include "EnemyManager.hpp"
+#include "Spellcard.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+using namespace th08rl;
+
+int main(int argc, char **argv) {
+    if (argc < 3) {
+        std::fprintf(stderr, "usage: %s <th08.dat> <policy.bin> [options]\n", argv[0]);
+        return 2;
+    }
+    th08::headless::Config cfg;
+    cfg.dat_path = argv[1];
+    cfg.story = true;
+    cfg.shot = 2;
+    int stages = 1, decision_frames = 2, max_frames = 30000, every = 300;
+    bool sample = false;
+    for (int i = 3; i < argc; i++) {
+        std::string k = argv[i];
+        if (k == "--sample") { sample = true; continue; }
+        if (i + 1 >= argc) return 2;
+        int v = std::atoi(argv[++i]);
+        if (k == "--seed") cfg.seed = std::uint16_t(v);
+        else if (k == "--difficulty") cfg.difficulty = v;
+        else if (k == "--shot") cfg.shot = v;
+        else if (k == "--stage") cfg.stage = v;
+        else if (k == "--stages") stages = v;
+        else if (k == "--decision-frames") decision_frames = v;
+        else if (k == "--max-frames") max_frames = v;
+        else if (k == "--every") every = v;
+        else return 2;
+    }
+    Policy policy;
+    std::string err = policy.load(argv[2], OBS_DIM, N_ACTIONS);
+    if (!err.empty()) {
+        std::fprintf(stderr, "%s\n", err.c_str());
+        return 1;
+    }
+    th08::headless::Session session(cfg);
+    static float obs[OBS_DIM], logits[N_ACTIONS];
+    auto s = session.state();
+    int last = -1, cleared = 0, frames = 0;
+    bool was_complete = s.stage_complete;
+    std::uint64_t rng = 0x1234567ull + cfg.seed;
+    build_observation(session, s, last, obs);
+    auto log = [&](const char *what) {
+        const th08::Enemy *b = th08::g_EnemyManager.bosses[0];
+        std::printf("%6d %-8s stage %d pos (%5.1f, %5.1f) state %d bullets %4d spell %d (%s) boss %s life %d/%d"
+                    " dialogue %d score %u\n",
+                    frames, what, s.stage, s.x, s.y, s.player_state, s.bullets, s.spell, s.spell_active ? "on" : "off",
+                    b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score);
+    };
+    for (;;) {
+        policy.logits(obs, logits);
+        rng = rng * 6364136223846793005ull + 1442695040888963407ull;
+        float logp;
+        int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
+        const char *end = nullptr;
+        for (int f = 0; f < decision_frames && !end; f++) {
+            int prev = s.player_state;
+            s = session.step(action_input(a));
+            frames++;
+            if (frames % every == 0) log("");
+            if (s.player_state == 2 && prev != 2) end = "MISS";
+            if (s.stage_complete && !was_complete) {
+                log("clear");
+                if (++cleared >= stages) end = "CLEAR";
+            }
+            was_complete = s.stage_complete;
+            if (frames >= max_frames) end = "TIMEOUT";
+        }
+        last = a;
+        if (end) {
+            log(end);
+            return 0;
+        }
+        build_observation(session, s, last, obs);
+    }
+}

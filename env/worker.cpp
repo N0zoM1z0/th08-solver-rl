@@ -12,6 +12,8 @@
 //          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
 //          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
 #include "obs.hpp"
+
+#include "EnemyManager.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
 
@@ -97,13 +99,33 @@ Record &append() {
 struct Interval {
     std::uint16_t frames = 0;
     std::uint8_t miss = 0, cleared = 0;
-    float graze = 0;
+    float graze = 0, damage = 0;
+};
+
+// Life the bosses lost since the previous call. A boss's life is refilled at
+// each new phase, so only decreases count.
+struct BossDamage {
+    const void *boss[8] = {};
+    int life[8] = {};
+    float take() {
+        float dmg = 0;
+        for (int i = 0; i < 8; i++) {
+            const th08::Enemy *e = th08::g_EnemyManager.bosses[i];
+            const int now = e ? e->life : 0;
+            if (e && e == boss[i] && now < life[i]) dmg += float(life[i] - now);
+            boss[i] = e;
+            life[i] = now;
+        }
+        return dmg;
+    }
 };
 
 struct Episode {
     std::uint32_t index = 0, decision = 0, frames = 0;
     std::uint16_t seed = 0;
 };
+
+float g_danger;  // danger of the most recent observation
 
 void fill(Record &r, const Episode &ep, const Interval &iv, const th08::headless::State &s, const float *obs) {
     r.episode = ep.index;
@@ -114,10 +136,12 @@ void fill(Record &r, const Episode &ep, const Interval &iv, const th08::headless
     r.miss = iv.miss;
     r.cleared = iv.cleared;
     r.graze = iv.graze;
+    r.damage = iv.damage;
     r.stage = std::int8_t(s.stage);
     r.player_state = std::uint8_t(s.player_state);
     r.bullets = std::uint16_t(s.bullets);
     if (obs) std::memcpy(r.obs, obs, sizeof r.obs);
+    r.danger = g_danger;
 }
 
 // Makes sure the current collect has a step left, reporting the finished one
@@ -175,7 +199,9 @@ void run_episode(std::uint32_t index) {
     th08::headless::State s = session.state();
     int last_action = -1, stages_cleared = 0;
     bool was_complete = s.stage_complete;
-    build_observation(session, s, last_action, obs);
+    BossDamage boss_damage;
+    boss_damage.take();
+    g_danger = build_observation(session, s, last_action, obs);
     Interval iv;
     for (;;) {
         ensure_budget(policy, ep, iv, s, obs);
@@ -225,8 +251,9 @@ void run_episode(std::uint32_t index) {
             }
         }
         iv.graze = float(s.graze - graze0);
+        iv.damage = boss_damage.take();
         last_action = action;
-        build_observation(session, s, last_action, obs);
+        g_danger = build_observation(session, s, last_action, obs);
         if (outcome != OUTCOME_NONE) {
             Record &e = append();
             e.action = -1;

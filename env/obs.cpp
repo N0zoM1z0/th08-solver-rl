@@ -5,6 +5,7 @@
 #include "GameManager.hpp"
 #include "Global.hpp"
 #include "Player.hpp"
+#include "Spellcard.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -21,6 +22,7 @@ constexpr float kExtent = 16.0f; // pixels per unit of hitbox half extent
 constexpr float kClip = 4.0f;    // relative positions are clipped to +-256 px
 
 float clipf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+float proximity(float gap) { return std::exp(-std::max(gap, 0.0f) / 6.0f); }
 
 struct Ranked {
     float gap;
@@ -47,9 +49,10 @@ std::uint16_t action_input(int action) {
     return input;
 }
 
-void build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
+float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
                        float *obs) {
     std::memset(obs, 0, sizeof(float) * OBS_DIM);
+    float danger = 0;
     const float px = state.x, py = state.y;
     const float hx = state.hurt_half_x, hy = state.hurt_half_y;
     float *o = obs;
@@ -81,6 +84,7 @@ void build_observation(th08::headless::Session &session, const th08::headless::S
         const float dx = b.x - px, dy = b.y - py;
         const float ex = b.full_width / 2 + hx, ey = b.full_height / 2 + hy;
         rank.push_back({std::max(std::fabs(dx) - ex, std::fabs(dy) - ey), i});
+        if (b.state == 1) danger += proximity(rank.back().gap);
         int gx = (int)(b.x / (kFieldW / OBS_GRID)), gy = (int)(b.y / (kFieldH / OBS_GRID));
         if (gx >= 0 && gx < OBS_GRID && gy >= 0 && gy < OBS_GRID) grid[gy * OBS_GRID + gx] += 1;
     }
@@ -107,6 +111,7 @@ void build_observation(th08::headless::Session &session, const th08::headless::S
         const float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
         const float ex = (r.right - r.left) / 2 + hx, ey = (r.bottom - r.top) / 2 + hy;
         rank.push_back({std::max(std::fabs(cx - px) - ex, std::fabs(cy - py) - ey), i});
+        danger += proximity(rank.back().gap);
     }
     nearest(rank, OBS_BODIES);
     for (int j = 0; j < (int)rank.size(); j++) {
@@ -137,6 +142,7 @@ void build_observation(th08::headless::Session &session, const th08::headless::S
         geom[i] = {du, v, l.width / 2, u1 - u0, c, s, active,
                    std::max(0, l.hitbox_start_time - l.timer) / 60.0f};
         rank.push_back({std::max(std::fabs(du), std::fabs(v) - l.width / 2), i});
+        if (active) danger += proximity(rank.back().gap);
     }
     nearest(rank, OBS_LASERS);
     for (int j = 0; j < (int)rank.size(); j++) {
@@ -155,6 +161,22 @@ void build_observation(th08::headless::Session &session, const th08::headless::S
 
     // ---- Previous action
     if (last_action >= 0 && last_action < N_ACTIONS) o[last_action] = 1;
+    o += N_ACTIONS;
+
+    // ---- Boss and spell card, as the HUD shows them
+    const th08::Enemy *boss = th08::g_EnemyManager.bosses[0];
+    if (boss && (boss->flags1 & 1)) {
+        o[0] = 1;
+        o[1] = clipf((boss->position.x - px) / (kFieldW / 2), -2, 2);
+        o[2] = clipf((boss->position.y - py) / (kFieldH / 2), -2, 2);
+        o[3] = boss->maxLife > 0 ? clipf(float(boss->life) / float(boss->maxLife), 0, 1) : 0;
+    }
+    if (state.spell_active) {
+        const int limit = th08::g_Spellcard.timeLimit.current;
+        o[4] = 1;
+        o[5] = limit > 0 ? clipf(float(th08::g_Spellcard.timeRemaining.current) / float(limit), 0, 1) : 0;
+    }
+    return danger;
 }
 
 }  // namespace th08rl

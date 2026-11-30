@@ -69,7 +69,8 @@ def main():
     model = ActorCritic(P.OBS_DIM, P.N_ACTIONS, hidden=int(tr.get("hidden", 256)), layers=int(tr.get("layers", 2)))
     if tr.get("init_checkpoint"):
         state = torch.load(ROOT / tr["init_checkpoint"], map_location="cpu")
-        model.load_state_dict(state["model"])
+        if model.load_expanding(state["model"]):
+            print(f"expanded the observation of {tr['init_checkpoint']} to {P.OBS_DIM}", flush=True)
     opt = torch.optim.Adam(model.parameters(), lr=ppo_cfg.lr, eps=1e-5)
 
     steps = int(tr["steps_per_worker"])
@@ -85,14 +86,17 @@ def main():
     log = None
     total_steps = 0
     budget = int(float(tr["total_steps"]))
-    version = 0  # 0: uniform random policy, before the first update
+    # Version 0 is the workers' uniform random policy, used before the first
+    # update unless the run starts from a checkpoint.
+    warm = bool(tr.get("init_checkpoint"))
+    version = 0
     t_start = time.time()
     try:
         it = 0
         while total_steps < budget:
             it += 1
-            if it > 1:
-                version = it - 1
+            if it > 1 or warm:
+                version = it if warm else it - 1
                 model.export(run / "weights" / f"policy-{version}.bin", version)
             t0 = time.time()
             streams = pool.collect(version, steps)
@@ -103,10 +107,13 @@ def main():
             n = len(batch.actions)
             total_steps += n
             frames = int(sum(s["frames"].sum() for s in streams))
+            damage = float(sum(s["damage"].sum() for s in streams))
             row = {"iteration": it, "steps": total_steps, "weights": version, "batch": n,
                    "collect_s": round(t1 - t0, 2), "update_s": round(t2 - t1, 2),
                    "frames_per_s": round(frames / max(t1 - t0, 1e-9)), "elapsed_s": round(time.time() - t_start),
-                   "value_mean": float(batch.values.mean()), "return_mean": float(batch.returns.mean())}
+                   "value_mean": float(batch.values.mean()), "return_mean": float(batch.returns.mean()),
+                   "damage_per_kframe": round(1000 * damage / max(frames, 1), 2),
+                   "danger_mean": round(float(np.mean(np.concatenate([s["danger"] for s in streams]))), 4)}
             row |= episode_stats(streams)
             row |= {k: round(v, 5) if isinstance(v, float) else v for k, v in stats.items()}
             if log is None:

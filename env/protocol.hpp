@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 1
+#define PROTO_VERSION 4  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
@@ -38,8 +38,12 @@
 #define OBS_BODY_FEATURES 4
 #define OBS_LASERS 8
 #define OBS_LASER_FEATURES 8
+// Appended in version 3 (so older networks expand with zero weights): the
+// first boss's presence, relative position and life fraction, and the spell
+// card's remaining time fraction, as the HUD shows them.
+#define OBS_EXTRA 6
 #define OBS_DIM (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \
-                 OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS)
+                 OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA)
 
 enum { MSG_HELLO = 1, MSG_DONE = 2 };
 enum { CMD_COLLECT = 1, CMD_QUIT = 2 };
@@ -76,6 +80,8 @@ struct Record {
     uint8_t miss;             // the player was hit
     uint8_t cleared;          // a stage was cleared
     float graze;              // graze gained
+    float damage;             // life the bosses lost
+    float danger;             // hazard proximity of obs (obs.hpp), for reward shaping
     // State now:
     int8_t stage;
     uint8_t player_state;

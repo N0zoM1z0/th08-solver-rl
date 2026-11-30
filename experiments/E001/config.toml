@@ -1,0 +1,35 @@
+# E001: survival on Easy Stage 1 with Scarlet Team, episodes from the stage
+# start with a fresh seed each, ending at the first miss or the stage clear.
+[run]
+id = "E001-easy-stage1"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+stage = 0           # Stage 1
+stages = 1
+decision_frames = 2
+max_frames = 20000
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 40e6
+update_threads = 16
+hidden = 256
+layers = 2
+gamma = 0.995
+lambda = 0.95
+seed = 1
+checkpoint_every = 25
+
+[reward]
+alive = 0.01
+miss = -5.0
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.01
