@@ -95,7 +95,8 @@ def main():
                       rewinds=int(env.get("rewinds", 0)), snapshot_every=int(env.get("snapshot_every", 240)),
                       snapshots=int(env.get("snapshots", 3)),
                       danger_scale=float(env.get("danger_scale", 6.0)),
-                      start_stages=env.get("start_stages", ()))
+                      start_stages=env.get("start_stages", ()),
+                      spell_damage_scale=float(env.get("spell_damage_scale", 1.0)))
     log_f = open(run / "log.csv", "w", newline="")
     log = None
     total_steps = 0

@@ -12,7 +12,11 @@
 //          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
 //          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
 //          [--rewinds N] [--snapshot-every N] [--snapshots N] [--danger-scale PIXELS]
-//          [--start-stages S,S,...]
+//          [--start-stages S,S,...] [--spell-damage-scale X]
+//
+// --spell-damage-scale: boss damage during spell cards is multiplied by X in
+// the records. The game divides shot damage by 7 during spell cards
+// (EnemyManager::Update), which made card damage worthless as a reward.
 //
 // --start-stages: each stage-start episode begins at one of these stages,
 // chosen from its seed. Stage 0 starts a story run; later stages start the
@@ -27,6 +31,7 @@
 #include "obs.hpp"
 
 #include "EnemyManager.hpp"
+#include "Spellcard.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
 
@@ -58,6 +63,7 @@ struct Args {
     int rewinds = 0, snapshot_every = 240, snapshots = 3;
     float danger_scale = 6.0f;
     std::vector<int> start_stages;  // empty: --stage
+    float spell_damage_scale = 1.0f;
 };
 Args g_args;
 ShmHeader *g_hdr;
@@ -334,7 +340,7 @@ void run_episode(std::uint32_t index) {
             }
         }
         iv.graze = float(s.graze - graze0);
-        iv.damage = boss_damage.take();
+        iv.damage = boss_damage.take() * (th08::g_Spellcard.IsActive() ? g_args.spell_damage_scale : 1.0f);
         last_action = action;
         g_danger = build_observation(session, s, last_action, obs);
         if (outcome != OUTCOME_NONE) {
@@ -382,6 +388,7 @@ void parse(int argc, char **argv) {
         else if (k == "--snapshot-every") g_args.snapshot_every = std::atoi(v);
         else if (k == "--snapshots") g_args.snapshots = std::atoi(v);
         else if (k == "--danger-scale") g_args.danger_scale = float(std::atof(v));
+        else if (k == "--spell-damage-scale") g_args.spell_damage_scale = float(std::atof(v));
         else if (k == "--start-stages") {
             for (const char *c = v; *c;) {
                 g_args.start_stages.push_back(std::atoi(c));
