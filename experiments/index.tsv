@@ -10,4 +10,5 @@ E008	configs/e008_easy_route_weighted.toml	2026-11-30	E007 with start stages wei
 E009	configs/e009_easy_stage3.toml	2026-11-30	Stage 3 member: Stage 3 practice starts only, warm start E008 it150	19.7M (stopped)	first Stage 3 clears; plateau at 1-8%, mean ~6k frames; midboss nonspell is the main killer
 B001	th08rl.bc on run/demos (15 replays)	2026-11-30	behaviour cloning from Scarlet human and MPC replays	640k samples	val acc 85%; plays poorly alone (Stage 1 1.3-3.4k frames); not used yet
 E010	configs/e010_easy_stage4a.toml	2026-11-30	Stage 4A member: Stage 4A practice starts only, warm start E008 it150	8.2M (stopped)	no clear; longest ~8,300 frames; dies pinned in the corner under card 54
-E011	configs/e011_easy_stage4a_wall.toml	2026-11-30	E010 + side-wall shaping 1.0 (protocol 7), warm start E010 it125	25M	running
+E011	configs/e011_easy_stage4a_wall.toml	2026-11-30	E010 + side-wall shaping 1.0 (protocol 7), warm start E010 it125	3.4M (stopped)	no clear; leaves the corner but still dies in card 54 on the bottom edge (2-3 px gaps vs 4.6 px focused 2-frame steps)
+E012	configs/e012_easy_stage4a_frame.toml	2026-11-30	Stage 4A member deciding every frame (gamma 0.9975), warm start E011 it50	25M	running
