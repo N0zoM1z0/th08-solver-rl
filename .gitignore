@@ -4,3 +4,9 @@ _reference/
 # Build and run outputs
 build/
 run/
+
+# Files the game writes into its working directory
+score.dat
+th08.cfg
+log.txt
+backup/
