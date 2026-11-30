@@ -6,4 +6,5 @@ E004	configs/e004_easy_stage1_rewind.toml	2026-11-30	E003 + Shoot tapped in dial
 E005	configs/e005_easy_stage1_shaping1.toml	2026-11-30	E004 with danger shaping 1.0, warm start E004 it75	13.1M (stopped)	first stage-start clears (4 of ~1,000 in it 126-200); deaths: enemy rams near the top, boss nonspell
 E006	configs/e006_easy_stage1_enemies.toml	2026-11-30	E005 + obs v6 (enemy motion) + 12 px danger kernel, warm start E005 it200	12.5M (stopped)	Stage 1 clears ~10% in it 176-200 (E005 0.4%); first clear replay verified on port and retail host
 E007	configs/e007_easy_route.toml	2026-11-30	all Easy route stages (story Stage 1, practice 2-Final A), warm start E006 it200	13.3M (stopped)	Stage 1 10-25%, Stage 2 up to 20%; Stages 3, 4A, 5, Final A never clear
-E008	configs/e008_easy_route_weighted.toml	2026-11-30	E007 with start stages weighted to 3/4A/5/Final A, warm start E007 it200	100M	running
+E008	configs/e008_easy_route_weighted.toml	2026-11-30	E007 with start stages weighted to 3/4A/5/Final A, warm start E007 it200	10.1M (stopped)	Stages 1-2 still clear; 3, 4A, 5, Final A plateau without clears (Stage 3 ~3,300 frames)
+E009	configs/e009_easy_stage3.toml	2026-11-30	Stage 3 member: Stage 3 practice starts only, warm start E008 it150	40M	running

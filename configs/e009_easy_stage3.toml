@@ -1,0 +1,43 @@
+# E009: a Stage 3 member (TH075 Story scheme). Every episode starts Easy
+# Stage 3 in practice mode; warm start E008 it150, where Stage 3 plateaued at
+# ~3,300 frames (the midboss) with no clear in 1,000+ episodes.
+[run]
+id = "E009-easy-stage3"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [2]  # Stage 3, practice mode
+stages = 1
+decision_frames = 2
+max_frames = 30000
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 40e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.995
+lambda = 0.95
+seed = 9
+checkpoint_every = 25
+init_checkpoint = "runs/E008-easy-route-weighted/checkpoints/it00150.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
