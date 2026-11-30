@@ -21,7 +21,7 @@
 // --start-stages: each stage-start episode begins at one of these stages,
 // chosen from its seed. Stage 0 starts a story run; later stages start the
 // game's practice mode for that stage (its own power and lives), which ends
-// at the stage clear.
+// at the stage clear: such an episode ends there whatever --stages says.
 //
 // Rewinds (training only): an episode keeps forked snapshots of itself every
 // --snapshot-every frames (the last --snapshots of them). After a miss it
@@ -148,7 +148,7 @@ struct BossDamage {
 struct Episode {
     std::uint32_t index = 0, decision = 0, frames = 0;
     std::uint16_t seed = 0;
-    std::uint8_t rewinds = 0;
+    std::uint8_t rewinds = 0, start_stage = 0;
 };
 
 // A forked copy of the episode, blocked until woken with a fresh sampling seed.
@@ -192,6 +192,7 @@ void fill(Record &r, const Episode &ep, const Interval &iv, const th08::headless
     r.danger = g_danger;
     r.wall = wall_proximity(s);
     r.rewinds = ep.rewinds;
+    r.start_stage = ep.start_stage;
 }
 
 // Makes sure the current collect has a step left, reporting the finished one
@@ -236,6 +237,7 @@ void run_episode(std::uint32_t index) {
         cfg.stage = g_args.start_stages[splitmix64(mix) % g_args.start_stages.size()];
         cfg.story = cfg.stage == 0;
     }
+    ep.start_stage = std::uint8_t(cfg.stage);
     cfg.difficulty = g_args.difficulty;
     cfg.shot = g_args.shot;
     cfg.seed = ep.seed;
@@ -252,6 +254,7 @@ void run_episode(std::uint32_t index) {
     static float obs[OBS_DIM], logits[N_ACTIONS];
     th08::headless::State s = session.state();
     int last_action = -1, stages_cleared = 0;
+    const bool practice = !cfg.story;
     bool was_complete = s.stage_complete;
     BossDamage boss_damage;
     boss_damage.take();
@@ -328,7 +331,7 @@ void run_episode(std::uint32_t index) {
             }
             if (s.stage_complete && !was_complete) {
                 iv.cleared = 1;
-                if (++stages_cleared >= g_args.stages) {
+                if (++stages_cleared >= (practice ? 1 : g_args.stages)) {
                     outcome = OUTCOME_CLEAR;
                     break;
                 }

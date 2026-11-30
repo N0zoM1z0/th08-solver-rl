@@ -49,6 +49,19 @@ def episode_stats(streams) -> dict:
             out[f"s{int(st)}_eps"] = int(len(e))
             out[f"s{int(st)}_clears"] = int(np.sum(e["outcome"] == P.OUTCOME_CLEAR))
             out[f"s{int(st)}_frames"] = round(float(e["episode_frames"].mean()))
+        # Story runs from Stage 1 by the stage they ended in (c*), and
+        # practice-mode episodes by their start stage (p*).
+        story = fresh[fresh["start_stage"] == 0]
+        for st in np.unique(story["stage"]):
+            e = story[story["stage"] == st]
+            out[f"c{int(st)}_eps"] = int(len(e))
+            out[f"c{int(st)}_clears"] = int(np.sum(e["outcome"] == P.OUTCOME_CLEAR))
+        for st in np.unique(fresh["start_stage"]):
+            if st == 0:
+                continue
+            e = fresh[fresh["start_stage"] == st]
+            out[f"p{int(st)}_eps"] = int(len(e))
+            out[f"p{int(st)}_clears"] = int(np.sum(e["outcome"] == P.OUTCOME_CLEAR))
     return out
 
 
@@ -156,6 +169,8 @@ def main():
                                                 "episode_frames_mean", "episode_frames_max") if k not in row]
                 keys += [f"s{st}_{f}" for st in range(9) for f in ("eps", "clears", "frames")
                          if f"s{st}_{f}" not in keys]
+                keys += [f"{k}{st}_{f}" for k in ("c", "p") for st in range(9) for f in ("eps", "clears")
+                         if f"{k}{st}_{f}" not in keys]
                 log = csv.DictWriter(log_f, fieldnames=keys, extrasaction="ignore")
                 log.writeheader()
             log.writerow(row)

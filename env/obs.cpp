@@ -263,6 +263,22 @@ float build_observation(th08::headless::Session &session, const th08::headless::
         if (gap < (std::fabs(e.vx) + std::fabs(e.vy) + kMaxPlayerSpeed) * OBS_HORIZON)
             movers.push_back({e.dx, e.dy, e.vx, e.vy, e.ex, e.ey});
     }
+    // Lasers, in each laser's rotated frame as BulletManager / CalcLaserHitbox
+    // test them: along the beam [start, end] (70% of it, centred, once the
+    // tail has left the origin), across it half of width / 2; the end moves
+    // at `speed`. Starting lasers become lethal at hitbox_start_time,
+    // despawning ones stay lethal for hitbox_end_delay frames.
+    struct Beam { float ox, oy, c, s, start, end, length, speed, half_v; int on, off; };
+    std::vector<Beam> beams;
+    for (const auto &l : lasers) {
+        int on = 0, off = OBS_HORIZON + 1;
+        if (l.state == 0) on = std::max(0, std::min(l.hitbox_start_time, l.start_time) - l.timer);
+        else if (l.state == 2) off = l.hitbox_end_delay - l.timer;
+        else if (l.state != 1) continue;
+        if (on > OBS_HORIZON || off <= 0) continue;
+        beams.push_back({l.origin_x, l.origin_y, std::cos(l.angle), std::sin(l.angle), l.start_offset, l.end_offset,
+                         l.start_length, l.state == 2 ? 0.0f : l.speed, l.width / 4, on, off});
+    }
     const th08::Player &pl = th08::g_Player;
     const float x0 = th08::g_GameManager.playerMovementTopLeftPos.x, y0 = th08::g_GameManager.playerMovementTopLeftPos.y;
     const float x1 = x0 + th08::g_GameManager.playerMovementAreaSize.x;
@@ -292,6 +308,15 @@ float build_observation(th08::headless::Session &session, const th08::headless::
             float g = 1e9f;
             for (const auto &m : movers)
                 g = std::min(g, std::max(std::fabs(m.dx + t * m.vx - ox) - m.ex, std::fabs(m.dy + t * m.vy - oy) - m.ey));
+            for (const auto &b : beams) {
+                if (t < b.on || t >= b.off) continue;
+                const float rx = qx - b.ox, ry = qy - b.oy;
+                const float u = rx * b.c + ry * b.s, v = -rx * b.s + ry * b.c;
+                const float end = b.end + t * b.speed;
+                const float start = std::max(0.0f, std::max(b.start, end - b.length));
+                const float mid = (start + end) / 2, half = (end - start) / 2 * (start > 0 ? 0.7f : 1.0f);
+                g = std::min(g, std::max(std::fabs(u - mid) - half - hx, std::fabs(v) - b.half_v - hy));
+            }
             if (t <= 8) near_gap = std::min(near_gap, g);
             far_gap = std::min(far_gap, g);
             if (g < 0 && !contact) contact = t;

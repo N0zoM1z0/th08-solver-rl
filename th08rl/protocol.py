@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 PROTO_MAGIC = 0x52383054
-PROTO_VERSION = 9
+PROTO_VERSION = 10
 
 N_DIRECTIONS = 9
 N_ACTIONS = 18
@@ -19,7 +19,7 @@ OBS_LASERS, OBS_LASER_FEATURES = 8, 8
 OBS_EXTRA = 6  # version 3: boss presence, position, life fraction; spell time left
 OBS_ENEMIES, OBS_ENEMY_FEATURES = 8, 6  # version 6: nearest collidable enemies with motion
 OBS_ITEMS, OBS_ITEM_FEATURES = 8, 4  # version 8: nearest items
-OBS_HORIZON, OBS_CLEARANCE_FEATURES = 24, 3  # version 9: clearance of each action held for the horizon
+OBS_HORIZON, OBS_CLEARANCE_FEATURES = 24, 3  # version 9: clearance of each action held for the horizon (10: lasers too)
 OBS_DIM = (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID
            + OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA
            + OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES
@@ -39,7 +39,7 @@ SHM_HEADER = np.dtype([
 RECORD = np.dtype([
     ("action", "<i4"), ("logp", "<f4"), ("episode", "<u4"), ("decision", "<u4"), ("episode_frames", "<u4"),
     ("seed", "<u2"), ("done", "u1"), ("outcome", "u1"),
-    ("frames", "<u2"), ("miss", "u1"), ("cleared", "u1"), ("graze", "<f4"), ("damage", "<f4"), ("danger", "<f4"), ("rewinds", "u1"), ("reserved8", "u1", (3,)), ("wall", "<f4"),
+    ("frames", "<u2"), ("miss", "u1"), ("cleared", "u1"), ("graze", "<f4"), ("damage", "<f4"), ("danger", "<f4"), ("rewinds", "u1"), ("start_stage", "u1"), ("reserved8", "u1", (2,)), ("wall", "<f4"),
     ("stage", "i1"), ("player_state", "u1"), ("bullets", "<u2"),
     ("obs", "<f4", (OBS_DIM,)),
 ])
