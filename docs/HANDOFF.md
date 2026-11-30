@@ -14,7 +14,7 @@ before score, at most 16 CPU cores.
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
-| Easy route | one shared policy (E007, E008) clears Stages 1-2 (10-30%) but plateaus on 3, 4A, 5, Final A; per-stage members (TH075 Story scheme): E009 for Stage 3 reaches its first clears (up to 8% per 10 iterations) |
+| Easy route | per-stage members, per-frame decisions: Stage 1 ~57%, Stage 2 ~37% (practice), Stage 3 ~20% at T 0.5; 4A, 5, Final A not cleared; complete runs 0/60 (V005). Members trained from practice starts meet much lower power in real runs; E024 trains Stages 1-3 as one story run. See [RESULTS.md](RESULTS.md) |
 
 ## Owner's conventions
 
@@ -83,12 +83,17 @@ The venv needs torch from the CPU index with PyPI as fallback:
 
 ## Next steps
 
-1. Members for Stage 4A, Stage 5 and Final A as E009 did for Stage 3
-   (`env.start_stages = [stage]`, warm start from E008), one run at a time.
-   Scarlet's route is 1, 2, 3, 4A, 5, Final A (indices 0, 1, 2, 3, 5, 6).
+1. Follow E024 (chained Stages 1-3). The power deficit (~35 of 128 after
+   Stage 1 against ~115 for humans) comes from never visiting the top of
+   the screen, where items are collected; neither a power reward nor items
+   in view nor imitation (as tried) changed it. Options: a curriculum that
+   starts episodes with the player high on the screen, a reward for the
+   game's item collection, or chained training that simply copes with low
+   power. Scarlet's route is 1, 2, 3, 4A, 5, Final A (indices 0, 1, 2, 3, 5, 6).
 2. Complete-run evaluation of the bundle: `scripts/route_eval.py
-   <default.bin> --member 2=<stage3.bin> ...` (th08_play per seed, story run
-   from Stage 1 to the sixth clear or the first miss).
+   <default.bin> --member 2=<stage3.bin> ... --temperature 0.5`; single
+   stages: `scripts/stage_eval.py <policy.bin> --stage N --temperature 0.5`.
+   Evaluation runs need their own working directories (the scripts do it).
 3. Behaviour cloning (B001) is available as a tool; alone it plays poorly.
 4. Check exported replays on retail under Wine as well (so far: port and
    retail host).

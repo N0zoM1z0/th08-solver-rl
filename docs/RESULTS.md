@@ -7,15 +7,21 @@ policies only: no search, no lookahead, no script state.
 
 | Stage | Member | Clears from the stage start | Survival (mean / longest frames) | Human Easy clear |
 | --- | --- | --- | --- | ---: |
-| Stage 1 | E008 it150 | greedy 5/12, T 0.5 in complete runs 26/60 | ~9,900 / clears | 9,005 |
-| Stage 2 | E008 it150 | greedy 3/12, in complete runs 5/26 | ~10,100 / clears | 11,902 |
-| Stage 3 | E009 it300 | 1-8% sampled | 6,000-8,000 / clears | 11,529 |
+| Stage 1 | E018 it128 (per-frame) | T 0.5 17/30; in complete runs 26/60 | ~11,200 / clears | 9,005 |
+| Stage 2 | E018 it128 (per-frame) | T 0.5 11/30 from practice starts; in complete runs 4/26 | ~10,400 / clears | 11,902 |
+| Stage 3 | E017 it125 (per-frame) | T 0.5 6/30, greedy 5/30 | ~7,900 / clears | 11,529 |
 | Stage 4A | E013 it200 | none | ~10,000 greedy / 24,405 | 17,986 |
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-Complete runs (V004, 60 runs at T 0.5): none; 43% clear Stage 1, 19% of
-those clear Stage 2, none clears Stage 3.
+Complete runs (V005, 60 runs at T 0.5): none; 43% clear Stage 1, 15% of
+those clear Stage 2, 1 of 4 clears Stage 3, and one run reached Stage 4A.
+
+The gap between practice and complete runs is power: practice mode starts
+Stage 2 at 112 of 128 power and Stage 3 at 128, while the policies leave
+Stage 1 with ~30-40 (the human Easy replays: ~115) because they never
+climb to the top of the screen, where the game collects all items. Training
+on chained story runs (E019-E024) is the current direction.
 
 The first cleared Stage 1 episode plays back identically in the headless
 port and on the retail executable (`experiments/E006/replays/`).
@@ -31,7 +37,7 @@ port and on the retail executable (`experiments/E006/replays/`).
 | enemy motion in the observation | Stage 1 clears 0.4% -> 10% | E006 |
 | per-stage members | first Stage 2 and Stage 3 clears | E007-E009 |
 | side-wall shaping | the 4A member leaves the corners | E011 |
-| a decision every frame | the 4A member passes card 54 (2-3 px gaps) | E012 |
+| a decision every frame | the 4A member passes card 54 (2-3 px gaps); Stage 3 member 0/12 -> 5-6/30 | E012, E017 |
 | greedy or temperature 0.5 evaluation | 30-50% longer survival than sampled play | V002, V003 |
 
 ## What did not
@@ -43,5 +49,7 @@ port and on the retail executable (`experiments/E006/replays/`).
 | one shared policy for all stages | Stages 3, 4A, 5, Final A plateau without clears | E007-E008 |
 | behaviour cloning from 15 replays | 85% action accuracy, poor play | B001 |
 | spell-card damage x7 in the reward | more damage, much less survival | E014 |
+| power reward (5-40) and items in view | power at the Stage 1 clear stays ~30-40 | E019-E021 |
+| auxiliary imitation of human replays (coef 0.1, 0.01) | play collapses (Stage 1 pass ~40% -> 0-2%) | E022, E023 |
 
 Experiment records: [experiments/index.tsv](../experiments/index.tsv).
