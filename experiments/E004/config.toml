@@ -1,0 +1,41 @@
+# E004: E003 with Shoot tapped through dialogue (held Shoot stalled the pre-boss
+# dialogue for ~6,500 frames) and rewinds after misses, warm start E003 it75.
+[run]
+id = "E004-easy-stage1-rewind"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+stage = 0           # Stage 1
+stages = 1
+decision_frames = 2
+max_frames = 20000
+rewinds = 3          # continue from a snapshot ~480-720 frames before a miss
+snapshot_every = 240
+snapshots = 3
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 40e6
+update_threads = 16
+hidden = 256
+layers = 2
+gamma = 0.995
+lambda = 0.95
+seed = 4
+checkpoint_every = 25
+init_checkpoint = "runs/E003-easy-stage1-shaped/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 0.1
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
