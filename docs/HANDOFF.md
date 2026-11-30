@@ -56,8 +56,11 @@ The venv needs torch from the CPU index with PyPI as fallback:
 2. With misses in only ~15 of 61k decisions per batch, an entropy bonus of
    0.01 keeps the policy near uniform (E002); the result is a bottom-edge
    random walk (th08_play traces).
-3. `pkill -f <pattern>` from a shell whose command line contains the
-   pattern kills that shell too; stop a run by the trainer's pid.
+3. Stop a run with `scripts/stop_run.sh configs/<config>.toml`, which matches
+   the trainer's exact command line and waits until it is gone. `pkill -f`
+   and `pgrep -f` also match the invoking shell (its command line contains
+   the pattern): one attempt killed the shell, another missed the trainer
+   and left two runs on the machine.
 4. Session creation writes `th08.cfg` and `score.dat` into the working
    directory: run programs from `run/` or a worker directory.
 5. Dialogue advances only on fresh Shoot presses; with Shoot held, Stage 1's
