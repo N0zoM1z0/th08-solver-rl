@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 5  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds
+#define PROTO_VERSION 6  // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
@@ -42,8 +42,13 @@
 // first boss's presence, relative position and life fraction, and the spell
 // card's remaining time fraction, as the HUD shows them.
 #define OBS_EXTRA 6
+// Appended in version 6: the nearest collidable enemies with their motion
+// (body rectangles alone carry no velocity, and fast enemies rammed the player).
+#define OBS_ENEMIES 8
+#define OBS_ENEMY_FEATURES 6
 #define OBS_DIM (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \
-                 OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA)
+                 OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA + \
+                 OBS_ENEMIES * OBS_ENEMY_FEATURES)
 
 enum { MSG_HELLO = 1, MSG_DONE = 2 };
 enum { CMD_COLLECT = 1, CMD_QUIT = 2 };

@@ -19,7 +19,9 @@ std::uint16_t frame_input(int action, const th08::headless::State &state, std::u
 
 // Fills obs[OBS_DIM] from the state after the most recent update. Returns the
 // state's danger: sum over lethal bullets, enemy bodies and active lasers of
-// exp(-gap / 6 px), gap being the distance between hitbox edges (0 on contact).
+// exp(-gap / scale), gap being the distance between hitbox edges (0 on
+// contact) and scale set_danger_scale's value (6 px unless set).
+void set_danger_scale(float pixels);
 float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
                        float *obs);
 

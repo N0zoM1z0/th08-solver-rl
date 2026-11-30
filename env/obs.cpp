@@ -22,7 +22,8 @@ constexpr float kExtent = 16.0f; // pixels per unit of hitbox half extent
 constexpr float kClip = 4.0f;    // relative positions are clipped to +-256 px
 
 float clipf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
-float proximity(float gap) { return std::exp(-std::max(gap, 0.0f) / 6.0f); }
+float g_danger_scale = 6.0f;
+float proximity(float gap) { return std::exp(-std::max(gap, 0.0f) / g_danger_scale); }
 
 struct Ranked {
     float gap;
@@ -48,6 +49,8 @@ std::uint16_t action_input(int action) {
     if (action >= N_DIRECTIONS) input |= 0x04;                 // Focus
     return input;
 }
+
+void set_danger_scale(float pixels) { g_danger_scale = pixels; }
 
 std::uint16_t frame_input(int action, const th08::headless::State &state, std::uint32_t frame) {
     std::uint16_t input = action_input(action);
@@ -181,6 +184,35 @@ float build_observation(th08::headless::Session &session, const th08::headless::
         const int limit = th08::g_Spellcard.timeLimit.current;
         o[4] = 1;
         o[5] = limit > 0 ? clipf(float(th08::g_Spellcard.timeRemaining.current) / float(limit), 0, 1) : 0;
+    }
+    o += OBS_EXTRA;
+
+    // ---- Collidable enemies with their last-frame motion. The lethal box is
+    // hitboxDimensions / 1.5 around worldPosition (Enemy::CheckPlayerCollision).
+    struct EnemyView { float dx, dy, vx, vy, ex, ey; };
+    std::vector<EnemyView> enemies;
+    rank.clear();
+    const int active = th08::g_EnemyManager.activeEnemyCount;
+    for (int i = 0, seen = 0; i < 480 && seen < active; i++) {
+        const th08::Enemy &e = th08::g_EnemyManager.enemies[i];
+        if (!(e.flags1 & 1)) continue;
+        seen++;
+        if (!(e.flags1 & (1u << 2))) continue;  // no player collision
+        const float ex = e.hitboxDimensions.x / 1.5f / 2 + hx, ey = e.hitboxDimensions.y / 1.5f / 2 + hy;
+        const float dx = e.worldPosition.x - px, dy = e.worldPosition.y - py;
+        enemies.push_back({dx, dy, e.lastFrameDisplacement.x, e.lastFrameDisplacement.y, ex, ey});
+        rank.push_back({std::max(std::fabs(dx) - ex, std::fabs(dy) - ey), (int)enemies.size() - 1});
+    }
+    nearest(rank, OBS_ENEMIES);
+    for (int j = 0; j < (int)rank.size(); j++) {
+        const auto &e = enemies[rank[j].index];
+        float *f = o + j * OBS_ENEMY_FEATURES;
+        f[0] = clipf(e.dx / kPos, -kClip, kClip);
+        f[1] = clipf(e.dy / kPos, -kClip, kClip);
+        f[2] = clipf(e.vx / kSpeed, -4, 4);
+        f[3] = clipf(e.vy / kSpeed, -4, 4);
+        f[4] = e.ex / (2 * kExtent);
+        f[5] = e.ey / (2 * kExtent);
     }
     return danger;
 }

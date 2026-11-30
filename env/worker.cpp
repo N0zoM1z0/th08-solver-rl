@@ -11,7 +11,7 @@
 // Usage: th08_worker --dat <th08.dat> --fd-in N --fd-out N --shm <file> --capacity N
 //          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
 //          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
-//          [--rewinds N] [--snapshot-every N] [--snapshots N]
+//          [--rewinds N] [--snapshot-every N] [--snapshots N] [--danger-scale PIXELS]
 //
 // Rewinds (training only): an episode keeps forked snapshots of itself every
 // --snapshot-every frames (the last --snapshots of them). After a miss it
@@ -49,6 +49,7 @@ struct Args {
     int difficulty = 0, shot = 2, stage = 0, stages = 1, decision_frames = 2;
     int max_frames = 20000;
     int rewinds = 0, snapshot_every = 240, snapshots = 3;
+    float danger_scale = 6.0f;
 };
 Args g_args;
 ShmHeader *g_hdr;
@@ -367,6 +368,7 @@ void parse(int argc, char **argv) {
         else if (k == "--rewinds") g_args.rewinds = std::atoi(v);
         else if (k == "--snapshot-every") g_args.snapshot_every = std::atoi(v);
         else if (k == "--snapshots") g_args.snapshots = std::atoi(v);
+        else if (k == "--danger-scale") g_args.danger_scale = float(std::atof(v));
         else die(("unknown option " + k).c_str());
     }
     if (g_args.dat.empty() || g_args.shm.empty() || g_args.fd_in < 0 || g_args.fd_out < 0 || g_args.capacity <= 0)
@@ -377,6 +379,7 @@ void parse(int argc, char **argv) {
 
 int main(int argc, char **argv) {
     parse(argc, argv);
+    set_danger_scale(g_args.danger_scale);
     const size_t bytes = sizeof(ShmHeader) + size_t(g_args.capacity) * sizeof(Record);
     int fd = open(g_args.shm.c_str(), O_RDWR | O_CREAT, 0600);
     if (fd < 0 || ftruncate(fd, off_t(bytes))) die("cannot create shared memory file");
