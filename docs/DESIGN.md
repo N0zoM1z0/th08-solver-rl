@@ -65,18 +65,23 @@ Two candidates exist:
 - **A. Retail PE host** (TH075 style): the original machine code, exact by
   construction. The reconstruction serves as the map of addresses and field
   offsets.
-- **B. The reconstruction's Linux port**: the old solver's "Native". It
-  matches retail on 108 recordings and 12,311,460 calculations, bit for bit.
+- **B. The reconstruction's Linux port**, headless: the old solver's "Native".
+  The port matches retail on 108 recordings and 12,311,460 calculations, bit
+  for bit.
 
-**Chosen: A** (agreed November 30, 2026). A learning agent explores states
-human recordings never reach (wall hugging, full object pools, unusual bomb
-timing) and exploits any place where the simulator differs from the game.
-B's validation covers the distribution of human play; A needs no such
-argument. B stays useful for debugging and rendering.
+A was chosen first, because a learning agent explores states human
+recordings never reach and exploits any place where the simulator differs
+from the game. The host was built the same day (`retail_host/`,
+[RETAIL_HOST.md](RETAIL_HOST.md)): it boots th08.exe and plays the replay
+corpus, but only 80 of 108 recordings reproduce their stage-end scores, and
+the cause was not found within the time the owner wanted to spend.
 
-Lessons from TH075 that carry over: the game's heap must live in an arena
-of its own for runs to be deterministic, and the x87 control word must be set
-to 24-bit precision as Direct3D does at device creation.
+**Chosen: B** (November 30, 2026, owner: use the port if the retail host does
+not work out; the MPC used it too). The headless session of th08-solver
+(vendored in `third_party/th08`) reproduced the recordings the retail host
+failed, creates a stage in about 34 ms and runs at roughly 30,000 to 50,000
+frames per second per core because it skips the draw chain: about ten times
+the retail host. Exported replays can still be checked on retail under Wine.
 
 ## What is harder than TH075
 
@@ -123,8 +128,8 @@ to 24-bit precision as Direct3D does at device creation.
 - **Reactive limits.** Some Lunatic survival cards need positioning or
   streaming planned ahead; a frame stack, a recurrent core or per-card
   members may be needed.
-- **Null-device side effects.** Whether the draw chain changes gameplay state
-  under a null Direct3D device is settled only by the replay acceptance test.
+- **Port fidelity off the human distribution.** The port is validated on
+  human recordings; replays of agent play should be spot-checked on retail.
 
 ## Relation to th08-solver
 

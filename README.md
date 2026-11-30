@@ -2,7 +2,7 @@
 
 A learning agent for 東方永夜抄 ～ Imperishable Night (TH08 1.00d, Japanese).
 The goal is a reactive policy, trained with reinforcement learning on the
-retail game running natively on Linux, that clears the game without a miss.
+game running headless on Linux, that clears the game without a miss.
 
 The agent acts from the current frame only, as a player sees it; it does not
 search, look ahead, or read script internals. This follows the approach of
@@ -13,20 +13,31 @@ MPC of [th08-solver](https://github.com/N0zoM1z0/th08-solver); see
 ## Status
 
 Design agreed (November 30, 2026): Scarlet Team, Easy first, survival before
-score. Next: the native host. See [docs/ROADMAP.md](docs/ROADMAP.md).
+score, on the headless Linux port of the source reconstruction. Next: the
+training environment. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Requirements
 
 - Your own TH08 1.00d installation (`th08.exe` SHA-256
   `330fbdbf58a710829d65277b4f312cfbb38d5448b3df523e79350b879213d924`). Game
   data stays outside the repository: `_reference/` is ignored.
-- The source reconstruction (github.com/N0zoM1z0/th08) for addresses and
-  field offsets.
-- gcc with 32-bit support (`gcc -m32`).
+- CMake 3.16+, a C++17 compiler, and SDL2, SDL2_image, SDL2_ttf and Fontconfig
+  development files (the imported port links them; nothing is displayed).
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
+| `third_party/th08/` | Linux port of the TH08 reconstruction with th08-solver's headless session (MIT) |
+| `env/` | Environment programs built on the headless session |
+| `retail_host/` | Experimental native host for the retail executable ([docs/RETAIL_HOST.md](docs/RETAIL_HOST.md)) |
 | `docs/` | Design notes and roadmap |
 | `_reference/` | Local game data and reference clones (ignored) |
+
+## Build
+
+```sh
+cmake -S . -B build/rel -DCMAKE_BUILD_TYPE=Release
+cmake --build build/rel --parallel 8
+build/rel/th08_smoke path/to/th08.dat 0 2 1   # Easy, Scarlet Team, seed 1
+```
