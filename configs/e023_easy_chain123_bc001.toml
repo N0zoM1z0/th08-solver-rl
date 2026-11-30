@@ -1,0 +1,59 @@
+# E023: E022 with the imitation coefficient lowered from 0.1 to 0.01: at 0.1
+# the Stage 1 pass rate fell from ~40% to 2% within 10 iterations (entropy
+# 1.0 -> 1.66) as the policy was pulled towards the human action distribution.
+# E022: E021 (Stages 1-3 as one story run, items in view, power reward 40)
+# plus an auxiliary imitation loss on the human Scarlet Team replays (Stages
+# 1-3, per-frame, observation v8). Humans climb to the top of the screen
+# early in Stage 1 (y 66-92 by frame 1,000) to collect items and leave the
+# stage with ~111-116 power; the RL policy stays at the bottom with ~35 and
+# did not discover that with rewards alone. Warm start E021 it00075.
+[run]
+id = "E023-easy-chain123-bc001"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [0]  # story run from Stage 1
+stages = 3          # the episode ends at the Stage 3 clear
+decision_frames = 1
+max_frames = 80000
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 23
+checkpoint_every = 25
+init_checkpoint = "runs/E021-easy-chain123-power40/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
+
+[bc]
+files = ["run/demos/v8/human-easy-2-a.bin", "run/demos/v8/human-easy-2-b.bin",
+         "run/demos/v8/human-normal-2-a.bin", "run/demos/v8/human-normal-2-b.bin",
+         "run/demos/v8/human-hard-2-a.bin", "run/demos/v8/human-hard-2-b.bin",
+         "run/demos/v8/human-lunatic-2-a.bin", "run/demos/v8/human-lunatic-2-b.bin"]
+stages = [0, 1, 2]
+coef = 0.01
