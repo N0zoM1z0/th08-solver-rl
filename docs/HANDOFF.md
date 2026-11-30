@@ -72,6 +72,11 @@ The venv needs torch from the CPU index with PyPI as fallback:
 6. Trace episodes with `th08_play` before tuning rewards: the dialogue stall
    and the bottom-edge wandering were both obvious there and invisible in
    the training curves.
+7. Decide every frame for dense patterns: focused speed is 2.3 px/frame, so
+   2-frame decisions move ~4.6 px and miss 2-3 px gaps (E011 -> E012).
+8. Once a policy is decisive, greedy play beats sampling: E013 iteration 72
+   on Stage 4A seeds 501-516 lived 10,029 frames greedy vs 6,804 sampled.
+   Training logs report sampled play; evaluate members greedy as well.
 
 ## Next steps
 
