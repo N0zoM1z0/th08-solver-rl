@@ -29,7 +29,12 @@ def run(seed, args, work):
     for m in args.member:
         st, path = m.split("=", 1)
         cmd += ["--member", f"{st}={Path(path).resolve()}"]
-    out = subprocess.run(cmd, capture_output=True, text=True, cwd=work, timeout=3600).stdout.splitlines()
+    # Each run gets its own working directory: the game reads and writes
+    # th08.cfg and score.dat there, and parallel runs sharing one directory
+    # read each other's half-written files.
+    d = work / f"seed-{seed}"
+    d.mkdir(parents=True, exist_ok=True)
+    out = subprocess.run(cmd, capture_output=True, text=True, cwd=d, timeout=3600).stdout.splitlines()
     end = [l for l in out if l.split()[1:2] and l.split()[1] in ("MISS", "CLEAR", "TIMEOUT")]
     clears = sum(1 for l in out if l.split()[1:2] == ["clear"])
     last = end[-1].split() if end else ["0", "ERROR"]

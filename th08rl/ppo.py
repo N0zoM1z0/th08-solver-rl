@@ -20,6 +20,10 @@ class RewardWeights:
     danger_shaping: float = 0.0
     # The same shaping with potential -wall (side-wall proximity, env/obs.hpp).
     wall_shaping: float = 0.0
+    # Per unit of power gained (observation entry 4 is power / 128). In
+    # complete runs Stage 2 began with ~30-40 of 128 power while practice
+    # mode, where the members trained, gives 112.
+    power: float = 0.0
     clear_as_survival: bool = True  # the final clear is worth surviving forever: alive*frames/(1-gamma)
 
 
@@ -67,6 +71,9 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
         if w.wall_shaping:
             wall = recs["wall"].astype(np.float64)
             r = r + w.wall_shaping * (wall[:-1] - gamma * bootstrap * wall[1:])
+        if w.power:
+            p = recs["obs"][:, 4].astype(np.float64)
+            r = r + w.power * np.maximum(p[1:] - p[:-1], 0) * (recs["outcome"][1:] != P.OUTCOME_ERROR)
         delta = r + gamma * bootstrap * values[1:] - values[:-1]
         cont = (~nxt_done & is_dec[1:]).astype(np.float64)
         delta, cont = delta.tolist(), cont.tolist()
