@@ -4,6 +4,7 @@
 // Usage: th08_play <th08.dat> <policy.bin> [--seed N] [--difficulty N] [--shot N] [--stage N]
 //          [--stages N] [--decision-frames N] [--max-frames N] [--every N] [--sample]
 //          [--replay-out FILE]   save the game's replay of a cleared episode
+//          [--practice]          start --stage in practice mode (as the worker's --start-stages)
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
@@ -39,6 +40,7 @@ int main(int argc, char **argv) {
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
         if (k == "--sample") { sample = true; continue; }
+        if (k == "--practice") { cfg.story = false; continue; }
         if (k == "--replay-out" && i + 1 < argc) { replay_out = argv[++i]; continue; }
         if (i + 1 >= argc) return 2;
         int v = std::atoi(argv[++i]);
