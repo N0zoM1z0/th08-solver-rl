@@ -3,4 +3,5 @@ E001	configs/e001_easy_stage1.toml	2026-11-30	Easy Stage 1, Scarlet Team, stage-
 E002	configs/e002_easy_stage1_damage.toml	2026-11-30	as E001 + boss damage reward, miss -10, warm start E001 it150	7.9M (stopped)	no clears; near-uniform policy (entropy 2.74), bottom-edge wandering; V001 greedy 0/30
 E003	configs/e003_easy_stage1_shaped.toml	2026-11-30	obs v3 (boss, spell time), danger shaping 0.1, entropy 0.001, from scratch	5.8M (stopped)	entropy fell to 2.40; found the pre-boss dialogue stall (held Shoot)
 E004	configs/e004_easy_stage1_rewind.toml	2026-11-30	E003 + Shoot tapped in dialogue + rewinds 3, warm start E003 it75	6.2M (stopped)	no clears; boss damage x2; greedy pins itself to walls/corners
-E005	configs/e005_easy_stage1_shaping1.toml	2026-11-30	E004 with danger shaping 1.0, warm start E004 it75	40M	running
+E005	configs/e005_easy_stage1_shaping1.toml	2026-11-30	E004 with danger shaping 1.0, warm start E004 it75	13.1M (stopped)	first stage-start clears (4 of ~1,000 in it 126-200); deaths: enemy rams near the top, boss nonspell
+E006	configs/e006_easy_stage1_enemies.toml	2026-11-30	E005 + obs v6 (enemy motion) + 12 px danger kernel, warm start E005 it200	60M	running

@@ -1,0 +1,40 @@
+# E005: E004 with ten times the danger shaping (1.0), warm start E004 it75.
+[run]
+id = "E005-easy-stage1-shaping1"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+stage = 0           # Stage 1
+stages = 1
+decision_frames = 2
+max_frames = 20000
+rewinds = 3          # continue from a snapshot ~480-720 frames before a miss
+snapshot_every = 240
+snapshots = 3
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 40e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.995
+lambda = 0.95
+seed = 5
+checkpoint_every = 25
+init_checkpoint = "runs/E004-easy-stage1-rewind/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
