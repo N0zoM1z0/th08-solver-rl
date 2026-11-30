@@ -13,7 +13,8 @@ before score, at most 16 CPU cores.
 | --- | --- |
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
-| Easy Stage 1 | not cleared yet: E001 survives without shooting the boss; E002 stays near-uniform; E003 found the dialogue stall; E004 (dialogue tapping, rewinds) running |
+| Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
+| Easy route | E007 running: all six route stages (story Stage 1, practice 2-Final A), warm start E006; at 3M decisions only Stage 1 clears (12%) |
 
 ## Owner's conventions
 
@@ -72,9 +73,11 @@ The venv needs torch from the CPU index with PyPI as fallback:
 
 ## Next steps
 
-1. Judge E004. A complete run ends at the sixth stage clear (Final A or B
-   has stage index 6 or 7), so `env.stages = 6` trains or evaluates whole
-   runs.
-2. Once Easy Stage 1 clears reliably, train stage-start episodes for every
-   Easy stage, then complete runs (`env.stages = 6`).
-3. Export replays of cleared runs and check one on retail under Wine.
+1. Follow E007 (per-stage columns `s<stage>_eps/clears/frames` in its
+   log). Scarlet's route is 1, 2, 3, 4A, 5, Final A (indices 0, 1, 2, 3, 5,
+   6); a complete run ends at the sixth stage clear, so `env.stages = 6`
+   with `stage = 0` evaluates whole runs.
+2. Per-card or per-stage fine-tunes where one stage lags (TH075 Story
+   scheme), then complete-run evaluation from Stage 1.
+3. Check exported replays on retail under Wine as well (so far: port and
+   retail host).
