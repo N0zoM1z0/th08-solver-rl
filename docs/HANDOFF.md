@@ -14,7 +14,7 @@ before score, at most 16 CPU cores.
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
-| Easy route | E007 running: all six route stages (story Stage 1, practice 2-Final A), warm start E006; at 3M decisions only Stage 1 clears (12%) |
+| Easy route | one shared policy (E007, E008) clears Stages 1-2 (10-30%) but plateaus on 3, 4A, 5, Final A; per-stage members (TH075 Story scheme): E009 for Stage 3 reaches its first clears (up to 8% per 10 iterations) |
 
 ## Owner's conventions
 
@@ -73,11 +73,12 @@ The venv needs torch from the CPU index with PyPI as fallback:
 
 ## Next steps
 
-1. Follow E007 (per-stage columns `s<stage>_eps/clears/frames` in its
-   log). Scarlet's route is 1, 2, 3, 4A, 5, Final A (indices 0, 1, 2, 3, 5,
-   6); a complete run ends at the sixth stage clear, so `env.stages = 6`
-   with `stage = 0` evaluates whole runs.
-2. Per-card or per-stage fine-tunes where one stage lags (TH075 Story
-   scheme), then complete-run evaluation from Stage 1.
-3. Check exported replays on retail under Wine as well (so far: port and
+1. Members for Stage 4A, Stage 5 and Final A as E009 did for Stage 3
+   (`env.start_stages = [stage]`, warm start from E008), one run at a time.
+   Scarlet's route is 1, 2, 3, 4A, 5, Final A (indices 0, 1, 2, 3, 5, 6).
+2. Complete-run evaluation of the bundle: `scripts/route_eval.py
+   <default.bin> --member 2=<stage3.bin> ...` (th08_play per seed, story run
+   from Stage 1 to the sixth clear or the first miss).
+3. Behaviour cloning (B001) is available as a tool; alone it plays poorly.
+4. Check exported replays on retail under Wine as well (so far: port and
    retail host).
