@@ -3,6 +3,7 @@
 
 #include "EnemyManager.hpp"
 #include "GameManager.hpp"
+#include "ItemManager.hpp"
 #include "Global.hpp"
 #include "Player.hpp"
 #include "Spellcard.hpp"
@@ -217,6 +218,27 @@ float build_observation(th08::headless::Session &session, const th08::headless::
         f[3] = clipf(e.vy / kSpeed, -4, 4);
         f[4] = e.ex / (2 * kExtent);
         f[5] = e.ey / (2 * kExtent);
+    }
+    o += OBS_ENEMIES * OBS_ENEMY_FEATURES;
+
+    // ---- Items, nearest first (the manager's active list)
+    struct ItemView { float dx, dy; bool power, collecting; };
+    std::vector<ItemView> items;
+    rank.clear();
+    for (const th08::Item *it = th08::g_ItemManager.itemListHead.next; it; it = it->next) {
+        const float dx = it->currentPosition.x - px, dy = it->currentPosition.y - py;
+        const int type = it->itemType;
+        items.push_back({dx, dy, type == 0 || type == 2 || type == 4, it->state == 1});
+        rank.push_back({dx * dx + dy * dy, (int)items.size() - 1});
+    }
+    nearest(rank, OBS_ITEMS);
+    for (int j = 0; j < (int)rank.size(); j++) {
+        const auto &it = items[rank[j].index];
+        float *f = o + j * OBS_ITEM_FEATURES;
+        f[0] = clipf(it.dx / kPos, -kClip, kClip);
+        f[1] = clipf(it.dy / kPos, -kClip, kClip);
+        f[2] = it.power ? 1 : 0;
+        f[3] = it.collecting ? 1 : 0;
     }
     return danger;
 }
