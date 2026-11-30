@@ -14,9 +14,12 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-Complete runs (V006, 60 runs at T 0.5, E024 for Stages 1-2 and E017 for
-Stage 3): none; 55% clear Stage 1, 24% of those clear Stage 2, 1 of 8
-clears Stage 3 (V005 with practice-trained members: 43%, 15%, 1 of 4).
+Complete runs (V007, 60 runs at T 0.5, E026 for Stages 1-3): none; 88%
+clear Stage 1, 47% of those clear Stage 2, 76% of those clear Stage 3, so
+19 of 60 runs reach Stage 4A, where the old members still fail (V006 with
+E024: 55%, 24%, 1 of 8; V005 with practice-trained members: 43%, 15%, 1 of
+4). The step came from the per-action clearance in the observation
+(versions 9-10, E025-E026).
 
 The gap between practice and complete runs is power: practice mode starts
 Stage 2 at 112 of 128 power and Stage 3 at 128, while the policies leave
@@ -52,5 +55,6 @@ port and on the retail executable (`experiments/E006/replays/`).
 | spell-card damage x7 in the reward | more damage, much less survival | E014 |
 | power reward (5-40) and items in view | power at the Stage 1 clear stays ~30-40 | E019-E021 |
 | auxiliary imitation of human replays (coef 0.1, 0.01) | play collapses (Stage 1 pass ~40% -> 0-2%) | E022, E023 |
+| per-action clearance (each action held 24 frames, hazards moving linearly) | story runs: Stage 1 ~50% -> ~90%, Stage 2 ~20% -> ~65%, Stage 3 0 -> ~67% | E025, E026 |
 
 Experiment records: [experiments/index.tsv](../experiments/index.tsv).
