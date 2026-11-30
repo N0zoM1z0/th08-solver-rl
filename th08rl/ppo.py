@@ -105,7 +105,11 @@ class PPOConfig:
     target_kl: float = 0.03
 
 
-def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generator) -> dict:
+def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generator, demos=None,
+               demo_coef: float = 0.0) -> dict:
+    """demos: optional (obs, actions) tensors; every minibatch then adds
+    demo_coef times the cross-entropy of the actor on as many demonstration
+    samples (an auxiliary imitation loss, as in DAPG)."""
     obs = torch.from_numpy(batch.obs)
     act = torch.from_numpy(batch.actions)
     old_logp = torch.from_numpy(batch.logp)
@@ -113,7 +117,8 @@ def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generato
     adv = (adv - adv.mean()) / (adv.std() + 1e-8)
     ret = torch.from_numpy(batch.returns)
     n = len(act)
-    stats = {"policy_loss": 0.0, "value_loss": 0.0, "entropy": 0.0, "approx_kl": 0.0, "clipfrac": 0.0}
+    stats = {"policy_loss": 0.0, "value_loss": 0.0, "entropy": 0.0, "approx_kl": 0.0, "clipfrac": 0.0,
+             "demo_loss": 0.0}
     count = 0
     stop = False
     for _ in range(cfg.epochs):
@@ -129,6 +134,11 @@ def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generato
             vl = 0.5 * ((value - ret[mb]) ** 2).mean()
             ent = dist.entropy().mean()
             loss = pl + cfg.value_coef * vl - cfg.entropy_coef * ent
+            if demos is not None and demo_coef:
+                di = torch.from_numpy(rng.integers(0, len(demos[1]), len(mb)))
+                dl = torch.nn.functional.cross_entropy(model.pi(demos[0][di]), demos[1][di])
+                loss = loss + demo_coef * dl
+                stats["demo_loss"] += dl.item()
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)

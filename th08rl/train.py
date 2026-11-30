@@ -82,6 +82,24 @@ def main():
         if model.load_expanding(state["model"]):
             print(f"expanded the observation of {tr['init_checkpoint']} to {P.OBS_DIM}", flush=True)
     opt = torch.optim.Adam(model.parameters(), lr=ppo_cfg.lr, eps=1e-5)
+    # Optional auxiliary imitation of demonstrations (th08_extract files).
+    demos, demo_coef = None, 0.0
+    if cfg.get("bc"):
+        from .bc import load as load_demo
+        bcfg = cfg["bc"]
+        keep = set(bcfg.get("stages", range(9)))
+        obs_l, act_l = [], []
+        for f in bcfg["files"]:
+            o, a = load_demo(ROOT / f)
+            raw = np.memmap(ROOT / f, dtype=np.uint8, mode="r")
+            n = len(a)
+            st = raw[16 + 4 * n * P.OBS_DIM + n:16 + 4 * n * P.OBS_DIM + 2 * n].view("i1")
+            m = np.isin(st, list(keep))
+            obs_l.append(np.array(o[m]))
+            act_l.append(np.array(a[m]).astype(np.int64))
+        demos = (torch.from_numpy(np.concatenate(obs_l)), torch.from_numpy(np.concatenate(act_l)))
+        demo_coef = float(bcfg.get("coef", 0.1))
+        print(f"demonstrations: {len(demos[1])} samples, coef {demo_coef}", flush=True)
 
     steps = int(tr["steps_per_worker"])
     n_workers = int(tr["workers"])
@@ -117,7 +135,7 @@ def main():
             streams = pool.collect(version, steps)
             t1 = time.time()
             batch = build_batch(streams, model, rw, gamma, lam, decision_frames)
-            stats = ppo_update(model, opt, batch, ppo_cfg, rng)
+            stats = ppo_update(model, opt, batch, ppo_cfg, rng, demos, demo_coef)
             t2 = time.time()
             n = len(batch.actions)
             total_steps += n
