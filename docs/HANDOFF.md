@@ -61,7 +61,9 @@ The venv needs torch from the CPU index with PyPI as fallback:
    the trainer's exact command line and waits until it is gone. `pkill -f`
    and `pgrep -f` also match the invoking shell (its command line contains
    the pattern): one attempt killed the shell, another missed the trainer
-   and left two runs on the machine.
+   and left two runs on the machine. For "is it still running" checks (wait
+   loops, monitors) use `scripts/run_alive.sh configs/<config>.toml`; a
+   `pgrep -f` loop matches itself and never ends.
 4. Session creation writes `th08.cfg` and `score.dat` into the working
    directory: run programs from `run/` or a worker directory.
 5. Dialogue advances only on fresh Shoot presses; with Shoot held, Stage 1's
