@@ -75,3 +75,6 @@ set_source_files_properties(env/policy.cpp PROPERTIES COMPILE_OPTIONS "-march=na
 
 add_executable(th08_play env/play.cpp env/obs.cpp env/policy.cpp)
 th08_options(th08_play)
+
+add_executable(th08_extract env/extract.cpp env/obs.cpp)
+th08_options(th08_extract)

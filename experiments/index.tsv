@@ -8,3 +8,4 @@ E006	configs/e006_easy_stage1_enemies.toml	2026-11-30	E005 + obs v6 (enemy motio
 E007	configs/e007_easy_route.toml	2026-11-30	all Easy route stages (story Stage 1, practice 2-Final A), warm start E006 it200	13.3M (stopped)	Stage 1 10-25%, Stage 2 up to 20%; Stages 3, 4A, 5, Final A never clear
 E008	configs/e008_easy_route_weighted.toml	2026-11-30	E007 with start stages weighted to 3/4A/5/Final A, warm start E007 it200	10.1M (stopped)	Stages 1-2 still clear; 3, 4A, 5, Final A plateau without clears (Stage 3 ~3,300 frames)
 E009	configs/e009_easy_stage3.toml	2026-11-30	Stage 3 member: Stage 3 practice starts only, warm start E008 it150	40M	running
+B001	th08rl.bc on run/demos (15 replays)	2026-11-30	behaviour cloning from Scarlet human and MPC replays	640k samples	val acc 85%; plays poorly alone (Stage 1 1.3-3.4k frames); not used yet
