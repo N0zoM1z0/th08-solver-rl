@@ -1,2 +1,6 @@
 # Local reference clones and game data (copyrighted). Never commit.
 _reference/
+
+# Build and run outputs
+build/
+run/
