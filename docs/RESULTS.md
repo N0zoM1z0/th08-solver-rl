@@ -14,8 +14,9 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-Complete runs (V005, 60 runs at T 0.5): none; 43% clear Stage 1, 15% of
-those clear Stage 2, 1 of 4 clears Stage 3, and one run reached Stage 4A.
+Complete runs (V006, 60 runs at T 0.5, E024 for Stages 1-2 and E017 for
+Stage 3): none; 55% clear Stage 1, 24% of those clear Stage 2, 1 of 8
+clears Stage 3 (V005 with practice-trained members: 43%, 15%, 1 of 4).
 
 The gap between practice and complete runs is power: practice mode starts
 Stage 2 at 112 of 128 power and Stage 3 at 128, while the policies leave
