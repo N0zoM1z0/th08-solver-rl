@@ -30,6 +30,8 @@ def run(seed, args, work):
         cmd += ["--shield", str(args.shield)]
     if args.anti_trap:
         cmd += ["--anti-trap"]
+    if args.shield_margin:
+        cmd += ["--shield-margin", str(args.shield_margin)]
     for m in args.member:
         st, paths = m.split("=", 1)  # several comma-separated files: an ensemble
         cmd += ["--member", f"{st}=" + ",".join(str(Path(p).resolve()) for p in paths.split(","))]
@@ -59,6 +61,8 @@ def main():
     ap.add_argument("--shield", type=int, default=0,
                     help="th08_play --shield K: rule out actions predicted to touch a hazard within K frames (not RL)")
     ap.add_argument("--anti-trap", action="store_true", help="with --shield: also rule out actions without escapes")
+    ap.add_argument("--shield-margin", type=float, default=0.0,
+                    help="with --shield: then also actions passing closer than this many px within 8 frames")
     ap.add_argument("--stages", type=int, default=6, help="stage clears that end a run (6: the whole route)")
     ap.add_argument("--out")
     args = ap.parse_args()

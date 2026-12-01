@@ -19,7 +19,7 @@ class Worker:
                  seed: int, difficulty: int, shot: int, stage: int, stages: int, decision_frames: int,
                  max_frames: int, rewinds: int = 0, snapshot_every: int = 240, snapshots: int = 3,
                  danger_scale: float = 6.0, start_stages=(), spell_damage_scale: float = 1.0, shield: int = 0,
-                 anti_trap: bool = False):
+                 anti_trap: bool = False, shield_margin: float = 0.0):
         self.worker = worker
         self.dir = work_dir / f"worker-{worker:02d}"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -37,6 +37,8 @@ class Worker:
             args += ["--shield", str(shield)]
         if anti_trap:
             args += ["--anti-trap", "1"]
+        if shield_margin:
+            args += ["--shield-margin", str(shield_margin)]
         if start_stages:
             args += ["--start-stages", ",".join(str(int(s)) for s in start_stages)]
         self.log = open(self.dir / "worker.log", "ab")

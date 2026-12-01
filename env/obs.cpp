@@ -53,7 +53,7 @@ std::uint16_t action_input(int action) {
 
 void set_danger_scale(float pixels) { g_danger_scale = pixels; }
 
-bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap) {
+bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap, float margin) {
     const float *c = obs + OBS_CLEARANCE_OFFSET;
     const float *esc = obs + OBS_ESCAPE_OFFSET;
     const float limit = float(OBS_HORIZON + 1 - frames) / OBS_HORIZON - 1e-4f;
@@ -66,6 +66,15 @@ bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap) {
         for (int i = 0; i < N_ACTIONS; i++) any_escape = any_escape || (open[i] && esc[i] > 1e-6f);
         if (any_escape)
             for (int i = 0; i < N_ACTIONS; i++) open[i] = open[i] && esc[i] > 1e-6f;
+    }
+    if (margin > 0) {
+        // Then a safety margin for forecast errors: among those left, rule out
+        // the ones passing closer than `margin` px within 8 frames when one
+        // keeps that distance (clearance feature 0 is that gap / 8).
+        bool any_wide = false;
+        for (int i = 0; i < N_ACTIONS; i++) any_wide = any_wide || (open[i] && c[i * OBS_CLEARANCE_FEATURES] >= margin / 8);
+        if (any_wide)
+            for (int i = 0; i < N_ACTIONS; i++) open[i] = open[i] && c[i * OBS_CLEARANCE_FEATURES] >= margin / 8;
     }
     for (int i = 0; i < N_ACTIONS; i++)
         if (!open[i]) {

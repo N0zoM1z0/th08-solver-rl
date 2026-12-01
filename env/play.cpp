@@ -15,6 +15,7 @@
 //          [--shield K]          (evaluation only, not RL) before sampling, rule out actions whose clearance
 //                                predicts contact within K frames when another action has none within K
 //          [--anti-trap]         with --shield: also rule out actions without escapes (OBS_ESCAPE) when others have some
+//          [--shield-margin PX]  with --shield: then also those passing closer than PX px within 8 frames
 //          [--forecast-check]    at the end, the error of bullet positions forecast 8 frames ahead by a
 //                                straight line and by the clearance's turning model (obs.cpp)
 #include "obs.hpp"
@@ -63,6 +64,7 @@ int main(int argc, char **argv) {
     std::vector<Snap> snaps;
     bool snapshot_now = false;
     bool forecast_check = false, anti_trap = false;
+    float shield_margin = 0;
     int dumped_stage = -1;
     // Forecast check: per pool slot, the bullet's last state and how long it
     // has been followed; forecasts are due 8 frames after they were made.
@@ -78,6 +80,7 @@ int main(int argc, char **argv) {
         if (k == "--sample") { sample = true; continue; }
         if (k == "--forecast-check") { forecast_check = true; continue; }
         if (k == "--anti-trap") { anti_trap = true; continue; }
+        if (k == "--shield-margin" && i + 1 < argc) { shield_margin = float(std::atof(argv[++i])); continue; }
         if (k == "--practice") { cfg.story = false; continue; }
         if (k == "--probe-damage" && i + 1 < argc) { probe_damage = std::atoi(argv[++i]); continue; }
         if (k == "--temperature" && i + 1 < argc) { temperature = std::atof(argv[++i]); continue; }
@@ -242,7 +245,7 @@ int main(int argc, char **argv) {
         }
         if (temperature != 1.0)
             for (int i = 0; i < N_ACTIONS; i++) logits[i] = float(logits[i] / temperature);
-        if (shield > 0) shielded += apply_shield(obs, logits, shield, anti_trap);  // a safety rule, not learned
+        if (shield > 0) shielded += apply_shield(obs, logits, shield, anti_trap, shield_margin);  // a safety rule
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);

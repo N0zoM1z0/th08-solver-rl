@@ -31,7 +31,9 @@ void set_danger_scale(float pixels);
 // whether it masked anything. th08rl/ppo.py shield_mask mirrors it.
 // With anti_trap, among the actions left it also rules out those whose
 // escapes (OBS_ESCAPE) are 0 when another one has some.
-bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap = false);
+// With margin > 0, among those left it then rules out actions passing closer
+// than `margin` px to a hazard within 8 frames when another keeps that distance.
+bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap = false, float margin = 0);
 
 float wall_proximity(const th08::headless::State &state);
 float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,

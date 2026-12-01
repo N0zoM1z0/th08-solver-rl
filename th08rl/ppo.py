@@ -128,6 +128,7 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
 class PPOConfig:
     shield: int = 0  # set from [env] shield: the update masks logits as the workers did
     anti_trap: bool = False  # set from [env] anti_trap
+    shield_margin: float = 0.0  # set from [env] shield_margin
     lr: float = 3e-4
     epochs: int = 4
     minibatch: int = 4096
@@ -138,7 +139,7 @@ class PPOConfig:
     target_kl: float = 0.03
 
 
-def shield_mask(obs: torch.Tensor, frames: int, anti_trap: bool = False) -> torch.Tensor:
+def shield_mask(obs: torch.Tensor, frames: int, anti_trap: bool = False, margin: float = 0.0) -> torch.Tensor:
     """The actions env/obs.cpp apply_shield rules out: first contact within
     `frames` frames by the clearance while some action has none that soon;
     with anti_trap, then those without escapes when a remaining one has some."""
@@ -152,6 +153,11 @@ def shield_mask(obs: torch.Tensor, frames: int, anti_trap: bool = False) -> torc
         has_esc = obs[:, P.OBS_ESCAPE_OFFSET:P.OBS_ESCAPE_OFFSET + P.N_ACTIONS] > 1e-6
         any_esc = (open_ & has_esc).any(dim=1, keepdim=True)
         open_ = open_ & (has_esc | ~any_esc)
+    if margin > 0:
+        near = obs[:, P.OBS_CLEARANCE_OFFSET:P.OBS_ESCAPE_OFFSET].reshape(-1, P.N_ACTIONS, P.OBS_CLEARANCE_FEATURES)[:, :, 0]
+        wide = near >= torch.tensor(margin / 8, dtype=torch.float32)
+        any_wide = (open_ & wide).any(dim=1, keepdim=True)
+        open_ = open_ & (wide | ~any_wide)
     return ~open_
 
 
@@ -177,7 +183,7 @@ def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generato
             mb = torch.from_numpy(perm[start:start + cfg.minibatch])
             logits, value = model(obs[mb])
             if cfg.shield:
-                logits = logits.masked_fill(shield_mask(obs[mb], cfg.shield, cfg.anti_trap), -1e9)
+                logits = logits.masked_fill(shield_mask(obs[mb], cfg.shield, cfg.anti_trap, cfg.shield_margin), -1e9)
             dist = torch.distributions.Categorical(logits=logits)
             logp = dist.log_prob(act[mb])
             ratio = torch.exp(logp - old_logp[mb])
