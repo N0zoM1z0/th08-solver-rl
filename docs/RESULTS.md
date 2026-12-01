@@ -14,9 +14,10 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-Complete runs (V008, 60 runs at T 0.5, per-stage members E026 / E030 /
-E032 / E033): none; Stage 1 87%, Stage 2 50%, Stage 3 46%, 4A 2 of 12,
-Stage 5 1 of 2; one run reached Final A. Practice-start members: 4A 11-13
+Complete runs (V009, 60 runs at T 0.5, per-stage members E035 / E030 /
+E032 / E033): none; Stage 1 85%, Stage 2 82%, Stage 3 71%, 4A 37%, Stage 5
+6 of 11; 6 runs reached Final A and missed there. (V008 with E026 for
+Stages 1-3: 87%, 50%, 46%, 4A 2 of 12, one run reached Final A.) Practice-start members: 4A 11-13
 of 30, Stage 5 14 of 30, Final A none (best mean ~9,500 of ~27,700 frames).
 
 Previously (V007, 60 runs at T 0.5, E026 for Stages 1-3): none; 88%

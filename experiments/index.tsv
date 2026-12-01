@@ -41,4 +41,6 @@ E032	configs/e032_easy_stage5_turning.toml	2026-12-01	E031 + observation v11 (tu
 E033	configs/e033_easy_final_a.toml	2026-12-01	Final A alone, v11, contact penalty, warm start E029 it150	4.8M (stopped)	no clears; at T 0.5 8/12 pass spell 119, all then miss in spell 131
 E034	configs/e034_easy_final_a_contact05.toml	2026-12-01	E033 with contact penalty 0.5, warm start E033 it75	7.4M (stopped)	no clears; at T 0.5 misses the opening wave (drifts up while invulnerable)
 V008	scripts/route_eval.py, E026 it200 + E030 it75 + E032 it100 + E033 it75	2026-12-01	60 complete Easy runs, T 0.5, v11	-	S1 87%, S2 50%, S3 46%, 4A 2/12, S5 1/2; first run to reach Final A; no complete run
-E035	configs/e035_easy_chain123_contact.toml	2026-12-01	E026 + v11 + contact penalty 0.1 (16 frames), warm start E026 it200	25M	running
+E035	configs/e035_easy_chain123_contact.toml	2026-12-01	E026 + v11 + contact penalty 0.1 (16 frames), warm start E026 it200	9.5M (stopped)	story runs: S1 ~90%, S2 ~65%, S3 ~65%; up to 48% clear Stages 1-3 (sampled)
+V009	scripts/route_eval.py, E035 it150 + E030 it75 + E032 it100 + E033 it75	2026-12-01	60 complete Easy runs, T 0.5, v11	-	S1 85%, S2 82%, S3 71%, 4A 37%, S5 6/11; 6 reach Final A; no complete run
+E036	configs/e036_easy_final_a_long.toml	2026-12-01	E033 continued (Final A alone, penalty 0.1) from it75	25M	running
