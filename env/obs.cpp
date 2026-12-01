@@ -53,6 +53,20 @@ std::uint16_t action_input(int action) {
 
 void set_danger_scale(float pixels) { g_danger_scale = pixels; }
 
+bool apply_shield(const float *obs, float *logits, int frames) {
+    const float *c = obs + OBS_DIM - N_ACTIONS * OBS_CLEARANCE_FEATURES;
+    const float limit = float(OBS_HORIZON + 1 - frames) / OBS_HORIZON - 1e-4f;
+    bool any_safe = false, masked = false;
+    for (int i = 0; i < N_ACTIONS; i++) any_safe = any_safe || c[i * OBS_CLEARANCE_FEATURES + 2] < limit;
+    if (!any_safe) return false;
+    for (int i = 0; i < N_ACTIONS; i++)
+        if (c[i * OBS_CLEARANCE_FEATURES + 2] >= limit) {
+            logits[i] = -1e9f;
+            masked = true;
+        }
+    return masked;
+}
+
 float wall_proximity(const th08::headless::State &state) {
     return std::exp(-std::max(state.x - 8.0f, 0.0f) / 24.0f) + std::exp(-std::max(376.0f - state.x, 0.0f) / 24.0f);
 }

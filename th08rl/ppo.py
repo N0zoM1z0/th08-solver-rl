@@ -126,6 +126,7 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
 
 @dataclass
 class PPOConfig:
+    shield: int = 0  # set from [env] shield: the update masks logits as the workers did
     lr: float = 3e-4
     epochs: int = 4
     minibatch: int = 4096
@@ -134,6 +135,17 @@ class PPOConfig:
     entropy_coef: float = 0.01
     max_grad_norm: float = 0.5
     target_kl: float = 0.03
+
+
+def shield_mask(obs: torch.Tensor, frames: int) -> torch.Tensor:
+    """The actions env/obs.cpp apply_shield rules out: first contact within
+    `frames` frames by the clearance while some action has none that soon."""
+    c = obs[:, P.OBS_DIM - P.N_ACTIONS * P.OBS_CLEARANCE_FEATURES:]
+    c = c.reshape(-1, P.N_ACTIONS, P.OBS_CLEARANCE_FEATURES)[:, :, 2]
+    limit = torch.tensor(float(P.OBS_HORIZON + 1 - frames) / P.OBS_HORIZON, dtype=torch.float32) - \
+        torch.tensor(1e-4, dtype=torch.float32)
+    contact = c >= limit
+    return contact & (~contact).any(dim=1, keepdim=True)
 
 
 def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generator, demos=None,
@@ -157,6 +169,8 @@ def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generato
         for start in range(0, n, cfg.minibatch):
             mb = torch.from_numpy(perm[start:start + cfg.minibatch])
             logits, value = model(obs[mb])
+            if cfg.shield:
+                logits = logits.masked_fill(shield_mask(obs[mb], cfg.shield), -1e9)
             dist = torch.distributions.Categorical(logits=logits)
             logp = dist.log_prob(act[mb])
             ratio = torch.exp(logp - old_logp[mb])

@@ -25,6 +25,12 @@ void set_danger_scale(float pixels);
 // Side-wall proximity of the player: exp(-d_left / 24 px) + exp(-d_right / 24 px)
 // within the movement area (x 8..376). Pinned against a side wall, slow sweeps
 // trapped the player in the corners (E010).
+// The shield, a safety rule applied to a policy's logits (not learned):
+// actions whose clearance in `obs` predicts a first contact within `frames`
+// frames get logit -1e9 when some action has no contact that soon. Returns
+// whether it masked anything. th08rl/ppo.py shield_mask mirrors it.
+bool apply_shield(const float *obs, float *logits, int frames);
+
 float wall_proximity(const th08::headless::State &state);
 float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,
                        float *obs);

@@ -85,6 +85,7 @@ def main():
     tr = cfg["train"]
     rw = dataclass_from(RewardWeights, cfg.get("reward", {}))
     ppo_cfg = dataclass_from(PPOConfig, cfg.get("ppo", {}))
+    ppo_cfg.shield = int(cfg.get("env", {}).get("shield", 0))  # workers and update mask alike
     seed = int(tr.get("seed", 1))
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -129,7 +130,8 @@ def main():
                       snapshots=int(env.get("snapshots", 3)),
                       danger_scale=float(env.get("danger_scale", 6.0)),
                       start_stages=env.get("start_stages", ()),
-                      spell_damage_scale=float(env.get("spell_damage_scale", 1.0)))
+                      spell_damage_scale=float(env.get("spell_damage_scale", 1.0)),
+                      shield=int(env.get("shield", 0)))
     log_f = open(run / "log.csv", "w", newline="")
     log = None
     total_steps = 0

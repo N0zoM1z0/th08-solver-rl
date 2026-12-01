@@ -240,19 +240,7 @@ int main(int argc, char **argv) {
         }
         if (temperature != 1.0)
             for (int i = 0; i < N_ACTIONS; i++) logits[i] = float(logits[i] / temperature);
-        if (shield > 0) {
-            // A safety rule on top of the policy (not learned): actions whose
-            // clearance predicts a first contact within `shield` frames are
-            // ruled out when some action has none that soon.
-            const float *c = obs + OBS_DIM - N_ACTIONS * OBS_CLEARANCE_FEATURES;
-            const float limit = float(OBS_HORIZON + 1 - shield) / OBS_HORIZON - 1e-4f;
-            bool any_safe = false, masked = false;
-            for (int i = 0; i < N_ACTIONS; i++) any_safe = any_safe || c[i * OBS_CLEARANCE_FEATURES + 2] < limit;
-            if (any_safe)
-                for (int i = 0; i < N_ACTIONS; i++)
-                    if (c[i * OBS_CLEARANCE_FEATURES + 2] >= limit) logits[i] = -1e9f, masked = true;
-            shielded += masked;
-        }
+        if (shield > 0) shielded += apply_shield(obs, logits, shield);  // a safety rule, not learned
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);

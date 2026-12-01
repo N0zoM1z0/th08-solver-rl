@@ -102,6 +102,12 @@ The venv needs torch from the CPU index with PyPI as fallback:
 14. Parallel `th08_play` processes need their own working directories (the
     scripts do it); sharing one corrupts th08.cfg / score.dat and aborts
     some of them with a double free.
+16. The shield (decided with the owner: a general rule on screen-visible
+    hazards, acceptable; beware of overfitting it): `apply_shield` in
+    env/obs.cpp, `--shield K` for th08_play / stage_eval / route_eval and
+    `[env] shield = K` for training (workers mask before sampling, the PPO
+    update masks the same actions via `ppo.shield_mask`). Choose K on other
+    seeds than the evaluation's.
 15. Verify replays on the retail executable (`build/retail_host/th08replay`
     with the replay staged as `replay/th8_01.rpy`) and with
     `th08_replay_check`; some replays desync on the retail host as some
