@@ -21,6 +21,10 @@ Per stage 100% / 99.6% / 99.6% / 98% (4A) / 99.6% (Stage 5) / 80% (Final
 A). Replays verified on the retail `th08.exe` (`experiments/V019/replays/`).
 Without the shield, on the same seeds (pure RL, V020): 29 of 240 (12.1%).
 
+**Normal with the anti-trap rule (V025):** 83 of 240 complete runs (34.6%)
+with shield 3 + anti-trap (observation 14); per stage 100% / 100% / 98% /
+89% (4A) / 94% (Stage 5) / 42% (Final A).
+
 **Normal, V024 (4A member E056):** 36 of 240 (15.0%); 4A 61%, Final A 34%.
 V023 and V024 together: 70 of 480 complete Normal runs (14.6%).
 

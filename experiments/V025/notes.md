@@ -28,3 +28,19 @@ practice starts, version 14 (members expanded with zero weights):
 | Easy Final A | E050 it75 | 103/120 | 97/120 |
 
 Complete runs: see below.
+
+## V025: Normal complete runs with the anti-trap rule
+
+Seeds 7600-7839 (new), difficulty 1, T 0.5, shield 3 + anti-trap, version
+14: E053 it75 (Stages 1-3), E056 it75 (4A), E054 final (Stage 5), E055 it75
+(Final A).
+
+| Stage | V024 (shield) | V025 (shield + anti-trap) | Runs ended there |
+| --- | ---: | ---: | ---: |
+| Stage 1 | 239/240 | 240/240 | 0 |
+| Stage 2 | 231/239 (97%) | 240/240 | 0 |
+| Stage 3 | 191/231 (83%) | 236/240 (98%) | 4 |
+| Stage 4A | 117/191 (61%) | 210/236 (89%) | 26 |
+| Stage 5 | 107/117 (91%) | 198/210 (94%) | 12 |
+| Final A | 36/107 (34%) | 83/198 (42%) | 115 |
+| Complete | 36 (15.0%) | 83 (34.6%) | |

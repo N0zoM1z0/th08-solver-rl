@@ -15,7 +15,7 @@ before score, at most 16 CPU cores.
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
 | Easy route | with observation 13 and the shield (`--shield 3`): 186 of 240 complete no-miss, no-bomb runs (77.5%, V019); Final A (80%) is the last barrier. Pure RL (no shield): 29 of 240 (12.1%, V020, same seeds). Replays verified on retail `th08.exe` (some hit the retail host's known desync). See [RESULTS.md](RESULTS.md) |
-| Normal route | Normal-trained members with the shield: 70 of 480 complete runs (14.6%, V023-V024); Final A (34-40%) and 4A (49-61%) are the barriers; in Normal 4A the shielded misses come with no clear action left (cornered earlier). Easy members on Normal: 2 of 120 with the shield, none without (V021/V022) |
+| Normal route | with the shield and the anti-trap rule: 83 of 240 complete runs (34.6%, V025; Final A 42% is the barrier). Shield only: 70 of 480 (14.6%, V023-V024); Final A (34-40%) and 4A (49-61%) are the barriers; in Normal 4A the shielded misses come with no clear action left (cornered earlier). Easy members on Normal: 2 of 120 with the shield, none without (V021/V022) |
 
 ## Owner's conventions
 
