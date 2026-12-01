@@ -31,6 +31,10 @@ class RewardWeights:
     # Final A, high on the screen).
     contact: float = 0.0
     contact_frames: int = 8
+    # The alternative must stay clear for this many frames; beyond the
+    # horizon (default): no contact in it. Dense cards rarely have such an
+    # action (E028, Final A's spell 119), so a shorter one gives them a signal.
+    contact_clear_for: int = P.OBS_HORIZON + 1
     clear_as_survival: bool = True  # the final clear is worth surviving forever: alive*frames/(1-gamma)
 
 
@@ -50,16 +54,22 @@ class Batch:
     values: np.ndarray
 
 
-def contact_mask(recs, frames: int) -> np.ndarray:
+def contact_mask(recs, frames: int, clear_for: int = P.OBS_HORIZON + 1) -> np.ndarray:
     """Decisions whose action, held, touches a hazard within `frames` frames
-    by the observation's clearance while another action stays clear for the
-    whole horizon."""
+    by the observation's clearance while another action stays clear for at
+    least `clear_for` frames (beyond the horizon: no contact in it)."""
     n = len(recs)
     c = recs["obs"][:, P.OBS_DIM - P.N_ACTIONS * P.OBS_CLEARANCE_FEATURES:]
     c = c.reshape(n, P.N_ACTIONS, P.OBS_CLEARANCE_FEATURES)[:, :, 2]
     chosen = c[np.arange(n), np.clip(recs["action"], 0, P.N_ACTIONS - 1)]
-    imminent = chosen >= (P.OBS_HORIZON + 1 - frames) / P.OBS_HORIZON
-    return (recs["action"] >= 0) & imminent & (c.min(axis=1) == 0)
+    # Feature 2 is (H + 1 - t) / H for a first contact at frame t, 0 for none.
+    eps = 1e-4
+    imminent = chosen >= (P.OBS_HORIZON + 1 - frames) / P.OBS_HORIZON - eps
+    if clear_for > P.OBS_HORIZON:
+        alternative = c.min(axis=1) == 0
+    else:
+        alternative = c.min(axis=1) < (P.OBS_HORIZON + 1 - clear_for) / P.OBS_HORIZON - eps
+    return (recs["action"] >= 0) & imminent & alternative
 
 
 def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, decision_frames: int) -> Batch:
@@ -94,7 +104,7 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
             p = recs["obs"][:, 4].astype(np.float64)
             r = r + w.power * np.maximum(p[1:] - p[:-1], 0) * (recs["outcome"][1:] != P.OUTCOME_ERROR)
         if w.contact:
-            r = r + w.contact * contact_mask(recs, w.contact_frames)[:-1]
+            r = r + w.contact * contact_mask(recs, w.contact_frames, w.contact_clear_for)[:-1]
         delta = r + gamma * bootstrap * values[1:] - values[:-1]
         cont = (~nxt_done & is_dec[1:]).astype(np.float64)
         delta, cont = delta.tolist(), cont.tolist()

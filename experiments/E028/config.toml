@@ -1,0 +1,52 @@
+# E028: E027 (Stages 4A, 5, Final A from practice, one network) with a
+# penalty of 0.1 per decision whose action, held, would touch a hazard
+# within 8 frames by the clearance while another action stays clear for 24
+# frames. E027 ignored the clearance away from the bottom edge, where its
+# Stage 1-3 training happened: in Final A it climbed to the top in the first
+# 240 frames and 7 of 12 episodes then missed at frame ~300, choosing
+# predicted-contact actions with p ~1 next to a clear one. Warm start E027
+# iteration 75.
+[run]
+id = "E028-easy-late-contact"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [3, 5, 6]  # Stage 4A, Stage 5, Final A, practice mode
+stages = 1
+decision_frames = 1
+max_frames = 50000  # a human Easy Final A clear takes ~27,700 frames
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 28
+checkpoint_every = 25
+init_checkpoint = "runs/E027-easy-late-stages/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+contact = -0.1        # per decision heading into predicted contact (8 frames) with a clear alternative
+contact_frames = 8
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001

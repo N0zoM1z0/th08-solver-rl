@@ -163,7 +163,7 @@ def main():
                    "damage_per_kframe": round(1000 * damage / max(frames, 1), 2),
                    "danger_mean": round(float(np.mean(np.concatenate([s["danger"] for s in streams]))), 4)}
             decisions = sum(int(np.sum(s["action"] >= 0)) for s in streams)
-            row["contact_rate"] = round(sum(int(contact_mask(s, rw.contact_frames).sum()) for s in streams
+            row["contact_rate"] = round(sum(int(contact_mask(s, rw.contact_frames, rw.contact_clear_for).sum()) for s in streams
                                             if len(s)) / max(decisions, 1), 5)
             row |= episode_stats(streams)
             row |= {k: round(v, 5) if isinstance(v, float) else v for k, v in stats.items()}
