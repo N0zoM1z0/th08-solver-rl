@@ -81,3 +81,4 @@ E056	configs/e056_normal_stage4a_again.toml	2026-12-01	E052 it50 continued (Norm
 E057	configs/e057_normal_final_a_again.toml	2026-12-01	E055 it75 continued (Normal Final A, shield in training)	4.7M (stopped)	no gain (25/60, 19/60 vs 26/60)
 V024	Normal members with E056 it75 for 4A, shield 3	2026-12-01	240 new complete Normal runs, T 0.5	-	36 complete (15.0%); 4A 61%, FA 34%
 V025	Normal members, observation v14, shield 3 + anti-trap	2026-12-01	240 new complete Normal runs, T 0.5	-	83 complete (34.6%; V024 shield only 15%); FA 42% is the barrier
+V026	Easy members, observation v14, shield 3 + anti-trap	2026-12-01	240 new complete Easy runs, T 0.5	-	196 complete (81.7%); Stages 1-5 all 240/240, Final A 82%
