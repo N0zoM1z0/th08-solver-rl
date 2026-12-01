@@ -36,7 +36,9 @@ def episode_stats(streams) -> dict:
     ends = np.concatenate([s[s["done"] == 1] for s in streams]) if streams else np.zeros(0, P.RECORD)
     fresh = ends[ends["rewinds"] == 0]
     n = len(fresh)
-    out = {"episodes": n, "rewound_episodes": int(len(ends) - n)}
+    rewound = ends[ends["rewinds"] > 0]
+    out = {"episodes": n, "rewound_episodes": int(len(rewound)),
+           "rewound_clears": int(np.sum(rewound["outcome"] == P.OUTCOME_CLEAR))}
     if n:
         for code, name in P.OUTCOME_NAMES.items():
             out[f"{name}_rate"] = float(np.mean(fresh["outcome"] == code))
