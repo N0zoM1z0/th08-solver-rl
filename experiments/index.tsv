@@ -64,4 +64,5 @@ E047	configs/e047_easy_final_a_wide.toml	2026-12-01	E044 with hidden 512 (widene
 E048	configs/e048_easy_chain123_lr1e4.toml	2026-12-01	E041 final fine-tuned with lr 1e-4	10M (done)	clear Stages 1-3 91/120 at T 0.5 (E041 final 71/120)
 V016	scripts/route_eval.py, E048 final + 4A ensemble + E042 it50 + E044 it75	2026-12-01	240 new complete Easy runs, T 0.5	-	8 complete (3.3%); Stages 1-3 66% reach 4A; Final A 8/49
 V017	V016 policies + th08_play --shield 3 (safety rule, not RL)	2026-12-01	240 new complete Easy runs, T 0.5	-	57 complete (23.75%); S1 100%, S2 99%, S3 97%, 4A 78%, S5 77%, FA 41%
-E049	configs/e049_easy_stage5_lr1e4.toml	2026-12-01	E042 it50 fine-tuned with lr 1e-4	10M	running
+E049	configs/e049_easy_stage5_lr1e4.toml	2026-12-01	E042 it50 fine-tuned with lr 1e-4	10M (done)	it150 77/120 at T 0.5 (E042 it50 61/120)
+V018	scripts/route_eval.py, E048 final + 4A ensemble + E049 it150 + E044 it75 (pure RL)	2026-12-01	240 new complete Easy runs, T 0.5	-	10 complete (4.2%); S3 89%, S5 62%, FA 10/56
