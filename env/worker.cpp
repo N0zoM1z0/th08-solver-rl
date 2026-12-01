@@ -27,7 +27,10 @@
 // --snapshot-every frames (the last --snapshots of them). After a miss it
 // wakes the oldest snapshot, which continues as a new episode with fresh
 // action sampling, up to --rewinds times per stage-start episode. Hard
-// sections are thus replayed from shortly before the miss.
+// sections are thus replayed from shortly before the miss. A woken snapshot
+// first snapshots itself again, so a miss soon after the resume point
+// rewinds to that point instead of ending the chain (Final A's last card
+// ended chains this way within ~240 frames of each resume).
 #include "obs.hpp"
 
 #include "EnemyManager.hpp"
@@ -262,8 +265,11 @@ void run_episode(std::uint32_t index) {
     Interval iv;
     std::deque<Snapshot> snaps;
     std::uint32_t last_snapshot = 0;
+    bool snapshot_now = false;  // just resumed: keep the resume point
     for (;;) {
-        if (g_args.rewinds > ep.rewinds && ep.frames >= last_snapshot + std::uint32_t(g_args.snapshot_every)) {
+        if (g_args.rewinds > ep.rewinds &&
+            (snapshot_now || ep.frames >= last_snapshot + std::uint32_t(g_args.snapshot_every))) {
+            snapshot_now = false;
             last_snapshot = ep.frames;
             int p[2];
             if (pipe(p)) die("pipe failed");
@@ -281,6 +287,7 @@ void run_episode(std::uint32_t index) {
                 ep.rewinds++;
                 iv = Interval{};
                 last_snapshot = ep.frames;
+                snapshot_now = true;
                 if (g_hdr->weights_version && policy.version() != g_hdr->weights_version) {
                     char path[1024];
                     std::snprintf(path, sizeof path, "%s/policy-%u.bin", g_args.weights_dir.c_str(),

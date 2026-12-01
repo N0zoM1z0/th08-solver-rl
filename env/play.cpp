@@ -9,6 +9,8 @@
 //          [--probe-damage N]    at the first boss frame, measure the boss life fixed inputs take in N frames
 //          [--temperature T]     with --sample: sample from softmax(logits / T)
 //          [--trace FRAME]       from FRAME on, print every decision: action probabilities and nearest bullets
+//          [--rewinds N]         after a miss, continue from a snapshot ~720 frames earlier (as the worker
+//                                does in training), up to N times; each miss is logged
 //          [--forecast-check]    at the end, the error of bullet positions forecast 8 frames ahead by a
 //                                straight line and by the clearance's turning model (obs.cpp)
 #include "obs.hpp"
@@ -21,6 +23,7 @@
 #include "ReplayManager.hpp"
 #include "Spellcard.hpp"
 
+#include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -48,7 +51,11 @@ int main(int argc, char **argv) {
     bool sample = false;
     std::string replay_out;
     std::vector<std::pair<int, std::string>> member_files;
-    int probe_damage = 0, trace_from = -1;
+    int probe_damage = 0, trace_from = -1, rewinds_left = 0;
+    // Snapshots for --rewinds: forked copies blocked on a pipe, every 240 frames, the last 3.
+    struct Snap { pid_t pid; int fd; };
+    std::vector<Snap> snaps;
+    bool snapshot_now = false;
     bool forecast_check = false;
     // Forecast check: per pool slot, the bullet's last state and how long it
     // has been followed; forecasts are due 8 frames after they were made.
@@ -85,6 +92,7 @@ int main(int argc, char **argv) {
         else if (k == "--max-frames") max_frames = v;
         else if (k == "--every") every = v;
         else if (k == "--trace") trace_from = v;
+        else if (k == "--rewinds") rewinds_left = v;
         else return 2;
     }
     Policy policy;
@@ -135,6 +143,35 @@ int main(int argc, char **argv) {
                     b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score);
     };
     for (;;) {
+        if (rewinds_left > 0 && (frames % 240 == 0 || snapshot_now)) {
+            snapshot_now = false;
+            int p[2];
+            if (pipe(p) == 0) {
+                std::fflush(stdout);
+                pid_t pid = fork();
+                if (pid == 0) {
+                    close(p[1]);
+                    for (auto &sn : snaps) close(sn.fd);
+                    snaps.clear();
+                    std::uint64_t seed;
+                    if (read(p[0], &seed, sizeof seed) != sizeof seed) _exit(0);
+                    close(p[0]);
+                    rng = seed;
+                    rewinds_left--;
+                    snapshot_now = true;  // keep the resume point, as the worker does
+                    std::printf("%6d rewind   %d left\n", frames, rewinds_left);
+                } else if (pid > 0) {
+                    close(p[0]);
+                    snaps.push_back({pid, p[1]});
+                    if (snaps.size() > 3) {
+                        kill(snaps.front().pid, SIGKILL);
+                        close(snaps.front().fd);
+                        waitpid(snaps.front().pid, nullptr, 0);
+                        snaps.erase(snaps.begin());
+                    }
+                }
+            }
+        }
         const th08::Enemy *probe_boss = th08::g_EnemyManager.bosses[0];
         if (probe_damage && probe_boss && (probe_boss->flags1 & 1) && !s.dialogue_present && s.player_state == 0) {
             // Diagnostic: fixed inputs from this state, each in a forked copy.
@@ -310,9 +347,32 @@ int main(int argc, char **argv) {
                                 near[j].first, b.x - s.x, b.y - s.y, b.vx, b.vy, b.full_width, b.full_height, b.state);
                 }
                 for (const auto &l : session.lasers())
-                    std::printf("  laser at (%+6.1f, %+6.1f) angle %.2f width %.1f state %u\n", l.origin_x - s.x,
-                                l.origin_y - s.y, l.angle, l.width, l.state);
+                    std::printf("  laser at (%+6.1f, %+6.1f) angle %.2f (%+.4f/frame) origin moving (%+.2f, %+.2f) "
+                                "width %.1f state %u\n", l.origin_x - s.x, l.origin_y - s.y, l.angle, l.angle_delta,
+                                l.origin_delta_x, l.origin_delta_y, l.width, l.state);
             }
+            if (std::strcmp(end, "MISS") == 0 && rewinds_left > 0 && !snaps.empty()) {
+                Snap wake = snaps.front();
+                snaps.erase(snaps.begin());
+                for (auto &sn : snaps) {
+                    kill(sn.pid, SIGKILL);
+                    close(sn.fd);
+                    waitpid(sn.pid, nullptr, 0);
+                }
+                std::fflush(stdout);
+                const std::uint64_t seed = rng * 6364136223846793005ull + 99991;
+                if (write(wake.fd, &seed, sizeof seed) != sizeof seed) return 1;
+                close(wake.fd);
+                int st = 0;
+                waitpid(wake.pid, &st, 0);
+                return WIFEXITED(st) ? WEXITSTATUS(st) : 1;
+            }
+            for (auto &sn : snaps) {
+                kill(sn.pid, SIGKILL);
+                close(sn.fd);
+                waitpid(sn.pid, nullptr, 0);
+            }
+            snaps.clear();
             std::printf("actions: %ld decisions, %.1f%% focused, %.1f%% no movement\n", decisions,
                         100.0 * focused / decisions, 100.0 * still / decisions);
             if (forecast_check)
