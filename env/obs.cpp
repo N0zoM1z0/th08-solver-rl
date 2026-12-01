@@ -244,24 +244,72 @@ float build_observation(th08::headless::Session &session, const th08::headless::
 
     // ---- Clearance of each action: the player holds the action for up to
     // OBS_HORIZON frames (movement speeds and area as Player::Move), bullets
-    // (fired or spawning) and collidable enemies keep their velocity. Per
-    // action: the smallest hitbox gap within 8 frames and within the horizon,
-    // and how soon the first contact comes.
-    struct Mover { float dx, dy, vx, vy, ex, ey; };
+    // (fired or spawning) and collidable enemies move on. Per action: the
+    // smallest hitbox gap within 8 frames and within the horizon, and how
+    // soon the first contact comes.
+    //
+    // Bullets keep turning and changing speed as they did over the last
+    // frame (version 11; Stage 5's spell 108 curves its bullets, and a
+    // straight-line forecast flipped between clear and contact frame to
+    // frame). A bullet's previous position and velocity are kept per pool
+    // slot from the previous call; they count only if the bullet moved on
+    // from there by its velocity (the same bullet, one frame later).
+    struct Track { float x, y, vx, vy; std::uint64_t call; };
+    static std::vector<Track> tracks;
+    static std::uint64_t calls = 0;
+    calls++;
+    struct Mover { float dx, dy, vx, vy, ex, ey, c, s, ds; };
     std::vector<Mover> movers;
     constexpr float kMaxPlayerSpeed = 6.0f;
     for (const auto &b : bullets) {
+        float c = 1, sn = 0, ds = 0;
+        if (b.slot >= 0) {
+            if ((int)tracks.size() <= b.slot) tracks.resize(b.slot + 1, Track{0, 0, 0, 0, 0});
+            Track &tr = tracks[b.slot];
+            if (tr.call + 1 == calls && std::fabs(b.x - tr.x - b.vx) < 1.5f && std::fabs(b.y - tr.y - b.vy) < 1.5f) {
+                const float s0 = std::hypot(tr.vx, tr.vy), s1 = std::hypot(b.vx, b.vy);
+                if (s0 > 0.05f && s1 > 0.05f) {
+                    const float ang = clipf(std::atan2(tr.vx * b.vy - tr.vy * b.vx, tr.vx * b.vx + tr.vy * b.vy),
+                                            -0.15f, 0.15f);
+                    c = std::cos(ang);
+                    sn = std::sin(ang);
+                    ds = clipf(s1 - s0, -0.2f, 0.2f);
+                }
+            }
+            tr = {b.x, b.y, b.vx, b.vy, calls};
+        }
         if (b.state < 1 || b.state > 4) continue;
         const float dx = b.x - px, dy = b.y - py;
         const float ex = b.full_width / 2 + hx, ey = b.full_height / 2 + hy;
         const float gap = std::max(std::fabs(dx) - ex, std::fabs(dy) - ey);
-        const float reach = (std::fabs(b.vx) + std::fabs(b.vy) + kMaxPlayerSpeed) * OBS_HORIZON;
-        if (gap < reach) movers.push_back({dx, dy, b.vx, b.vy, ex, ey});
+        const float reach = (std::fabs(b.vx) + std::fabs(b.vy) + std::fabs(ds) * OBS_HORIZON + kMaxPlayerSpeed) *
+                            OBS_HORIZON;
+        if (gap < reach) movers.push_back({dx, dy, b.vx, b.vy, ex, ey, c, sn, ds});
     }
     for (const auto &e : enemies) {
         const float gap = std::max(std::fabs(e.dx) - e.ex, std::fabs(e.dy) - e.ey);
         if (gap < (std::fabs(e.vx) + std::fabs(e.vy) + kMaxPlayerSpeed) * OBS_HORIZON)
-            movers.push_back({e.dx, e.dy, e.vx, e.vy, e.ex, e.ey});
+            movers.push_back({e.dx, e.dy, e.vx, e.vy, e.ex, e.ey, 1, 0, 0});
+    }
+    // Their positions relative to the player's current position, frame by frame.
+    std::vector<float> traj(2 * movers.size() * OBS_HORIZON);
+    for (size_t m = 0; m < movers.size(); m++) {
+        const Mover &mv = movers[m];
+        float x = mv.dx, y = mv.dy, vx = mv.vx, vy = mv.vy, sp = std::hypot(vx, vy);
+        const bool curved = mv.s != 0 || mv.ds != 0;
+        for (int t = 0; t < OBS_HORIZON; t++) {
+            if (curved) {
+                const float rx = vx * mv.c - vy * mv.s, ry = vx * mv.s + vy * mv.c;
+                const float now = std::hypot(rx, ry);
+                sp = std::max(0.0f, sp + mv.ds);
+                vx = now > 1e-6f ? rx * sp / now : 0;
+                vy = now > 1e-6f ? ry * sp / now : 0;
+            }
+            x += vx;
+            y += vy;
+            traj[2 * (m * OBS_HORIZON + t)] = x;
+            traj[2 * (m * OBS_HORIZON + t) + 1] = y;
+        }
     }
     // Lasers, in each laser's rotated frame as BulletManager / CalcLaserHitbox
     // test them: along the beam [start, end] (70% of it, centred, once the
@@ -306,8 +354,10 @@ float build_observation(th08::headless::Session &session, const th08::headless::
             qy = clipf(qy + vy, y0, y1);
             const float ox = qx - px, oy = qy - py;  // player offset from now
             float g = 1e9f;
-            for (const auto &m : movers)
-                g = std::min(g, std::max(std::fabs(m.dx + t * m.vx - ox) - m.ex, std::fabs(m.dy + t * m.vy - oy) - m.ey));
+            for (size_t m = 0; m < movers.size(); m++) {
+                const float *q = &traj[2 * (m * OBS_HORIZON + t - 1)];
+                g = std::min(g, std::max(std::fabs(q[0] - ox) - movers[m].ex, std::fabs(q[1] - oy) - movers[m].ey));
+            }
             for (const auto &b : beams) {
                 if (t < b.on || t >= b.off) continue;
                 const float rx = qx - b.ox, ry = qy - b.oy;

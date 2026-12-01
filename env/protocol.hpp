@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 10 // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE; 10: lasers in OBS_CLEARANCE
+#define PROTO_VERSION 11 // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE; 10: lasers in OBS_CLEARANCE; 11: turning bullets in it
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
@@ -53,7 +53,8 @@
 #define OBS_ITEM_FEATURES 4
 // Appended in version 9: per action, the hitbox clearance if the action were
 // held for OBS_HORIZON frames with bullets and enemies moving on linearly
-// (version 10: and lasers, with their growth and activation times)
+// (version 10: and lasers, with their growth and activation times;
+// version 11: bullets keep turning and changing speed as over the last frame)
 // (policies walked into single slow bullets at Stage 1's boss with p ~1).
 #define OBS_HORIZON 24
 #define OBS_CLEARANCE_FEATURES 3
