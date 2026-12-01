@@ -57,3 +57,4 @@ V013	scripts/route_eval.py, E041 final + E039 it75 + E042 it50 + E040 it75	2026-
 E043	configs/e043_easy_chain123_rewinds.toml	2026-12-01	E041 with 30 rewinds and resume snapshots, warm start E041 final	7.4M (stopped)	worse than E041 at T 0.5 (best 63/120 vs 71/120 clear Stages 1-3)
 E044	configs/e044_easy_final_a_lr1e4.toml	2026-12-01	E040 from it75 with lr 1e-4	7.4M (stopped)	it75 12/60 at T 0.5 (E040 it75 10/60); no late collapse
 V014	scripts/route_eval.py, E041 final + E039 it75 + E042 it50 + E044 it75	2026-12-01	240 new complete Easy runs, T 0.5	-	9 complete (3.75%); S1 89%, S2 77%, S3 79%, 4A 54%, S5 57%, FA 9/40; 7 of 9 replays verified on retail, 2 desync on the retail host
+E045	configs/e045_easy_stage4a_lr1e4.toml	2026-12-01	E039 from it75 with v12 and lr 1e-4	25M	running
