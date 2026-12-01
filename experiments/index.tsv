@@ -34,4 +34,5 @@ E026	configs/e026_easy_chain123_lasers.toml	2026-11-30	E025 + v10 (lasers in cle
 V007	scripts/route_eval.py, E026 it200 + E013/E015/E016	2026-11-30	60 complete Easy runs, T 0.5	-	S1 88%, S2 47%, S3 76%; 19/60 reach 4A (V006: 1); no complete run
 E027	configs/e027_easy_late_stages.toml	2026-11-30	Stages 4A, 5, Final A from practice, v10, one network, warm start E026 it200	4.8M (stopped)	no clears; Final A misses at frame ~300 high on the screen, clearance ignored
 E028	configs/e028_easy_late_contact.toml	2026-12-01	E027 + penalty 0.1 for decisions into predicted contact (8 frames) with a clear alternative, warm start E027 it75	4.7M (stopped)	no clears; mean frames 4A ~12k, S5 ~9k, FA ~4.6k; Final A misses in dense spell 119
-E029	configs/e029_easy_late_contact16.toml	2026-12-01	E028 with the alternative clear for 16 frames, warm start E028 it75	25M	running
+E029	configs/e029_easy_late_contact16.toml	2026-12-01	E028 with the alternative clear for 16 frames, warm start E028 it75	9.3M (stopped)	first Stage 5 clears (5-20%); 4A ~14.5k frames, no clear; Final A ~6k
+E030	configs/e030_easy_stage4a_contact.toml	2026-12-01	Stage 4A alone, otherwise E029, warm start E029 it150	25M	running
