@@ -72,4 +72,5 @@ V020	V019 without the shield (pure RL, observation v13)	2026-12-01	240 complete 
 V021	V019 members on Normal, shield 3	2026-12-01	120 complete Normal runs, T 0.5	-	2 complete (1.7%, verified on retail); S2 94%, S3 74%, 4A 17%
 V022	V019 members on Normal, no shield	2026-12-01	120 complete Normal runs, T 0.5	-	0 complete; S1 80%, S2 22%
 E051	configs/e051_normal_stage4a_shield.toml	2026-12-01	Normal Stage 4A from E045 it50, v13, shield 3 in training, lr 1e-4	5.0M (stopped)	it75 52/120 Normal 4A (Easy ensemble 29/120), shield 3
-E052	configs/e052_normal_stage4a_more.toml	2026-12-01	E051 continued from it75	12M	running
+E052	configs/e052_normal_stage4a_more.toml	2026-12-01	E051 continued from it75	5.0M (stopped)	it50 62/120 Normal 4A with shield 3
+E053	configs/e053_normal_chain123_shield.toml	2026-12-01	Normal Stages 1-3 from E048 final, v13, shield 3 in training, lr 1e-4	10M	running
