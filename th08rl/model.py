@@ -43,20 +43,30 @@ class ActorCritic(nn.Module):
     @torch.no_grad()
     def load_expanding(self, state: dict) -> bool:
         """Loads a state dict whose observation is a prefix of this model's
-        (newer protocol versions only append entries). New inputs start with
-        zero weights, so the expanded network computes what the old one did.
-        Returns True when the input was expanded."""
+        (newer protocol versions only append entries) and whose hidden layers
+        are at most as wide (same depth). New inputs and the new units'
+        outgoing weights start at zero, and the new units' incoming weights at
+        this model's initialisation, so the expanded network computes what the
+        old one did. Returns True when anything was expanded."""
         own = self.state_dict()
         expanded = False
-        for k, v in state.items():
-            if own[k].shape == v.shape:
-                own[k].copy_(v)
-            elif k.endswith("0.weight") and own[k].shape[0] == v.shape[0] and own[k].shape[1] > v.shape[1]:
-                own[k].zero_()
-                own[k][:, :v.shape[1]].copy_(v)
-                expanded = True
-            else:
-                raise ValueError(f"incompatible parameter {k}: {tuple(v.shape)} vs {tuple(own[k].shape)}")
+        with torch.no_grad():
+            for k, v in state.items():
+                o = own[k]
+                if o.shape == v.shape:
+                    o.copy_(v)
+                elif o.dim() == 2 and o.shape[0] >= v.shape[0] and o.shape[1] >= v.shape[1]:
+                    rows, cols = v.shape
+                    o[:rows, cols:] = 0           # old units ignore new inputs / new units
+                    o[:rows, :cols] = v
+                    expanded = True               # rows beyond: new units, freshly initialised
+                elif o.dim() == 1 and o.shape[0] > v.shape[0]:
+                    o[v.shape[0]:] = 0
+                    o[:v.shape[0]] = v
+                    expanded = True
+                else:
+                    raise ValueError(f"incompatible parameter {k}: {tuple(v.shape)} vs {tuple(o.shape)}")
+        self.load_state_dict(own)
         return expanded
 
     @torch.no_grad()

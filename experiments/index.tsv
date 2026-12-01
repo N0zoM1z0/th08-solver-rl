@@ -60,3 +60,4 @@ V014	scripts/route_eval.py, E041 final + E039 it75 + E042 it50 + E044 it75	2026-
 E045	configs/e045_easy_stage4a_lr1e4.toml	2026-12-01	E039 from it75 with v12 and lr 1e-4	4.9M (stopped)	it50 31/60 vs E039 it75 26/60 at T 0.5 (within noise)
 E046	configs/e046_easy_final_a_lr1e4_more.toml	2026-12-01	E044 from it75 (Final A, lr 1e-4) continued	5.0M (stopped)	it50 26/120, it75 23/120 at T 0.5 (E044 it75 25/120): plateau
 V015	scripts/route_eval.py, V014 with a 4A ensemble (E039 it75 + E045 it50 + E045 it75)	2026-12-01	240 new complete Easy runs, T 0.5	-	7 complete (2.9%); 4A 61% (V014 54%), Stage 5 47%; V014+V015 16/480
+E047	configs/e047_easy_final_a_wide.toml	2026-12-01	E044 with hidden 512 (widened from E044 it75, same function at start)	25M	running
