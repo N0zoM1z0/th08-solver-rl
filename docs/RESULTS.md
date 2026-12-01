@@ -14,6 +14,12 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
+**Latest (V019, December 1, 2026): 186 of 240 complete Easy runs (77.5%)**
+clear without a miss or a bomb, with observation version 13 (the
+clearance models the one-frame input delay) and the shield (`--shield 3`).
+Per stage 100% / 99.6% / 99.6% / 98% (4A) / 99.6% (Stage 5) / 80% (Final
+A). Replays verified on the retail `th08.exe` (`experiments/V019/replays/`).
+
 **With a shield (V017):** the same policies plus a hand-written safety rule
 (`th08_play --shield 3`: rule out actions whose clearance predicts contact
 within 3 frames when another action has none that soon) clear 57 of 240

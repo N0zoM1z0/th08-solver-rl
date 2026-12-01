@@ -361,25 +361,33 @@ float build_observation(th08::headless::Session &session, const th08::headless::
     const float y1 = y0 + th08::g_GameManager.playerMovementAreaSize.y;
     static const int dir_x[N_DIRECTIONS] = {0, 0, 0, -1, 1, -1, 1, -1, 1};
     static const int dir_y[N_DIRECTIONS] = {0, -1, 1, 0, 0, -1, -1, 1, 1};
-    for (int a = 0; a < N_ACTIONS; a++) {
-        float *f = o + a * OBS_CLEARANCE_FEATURES;
+    auto velocity = [&](int a, float *vx, float *vy) {
+        *vx = *vy = 0;
+        if (a < 0 || a >= N_ACTIONS) return;
         const bool focus = a >= N_DIRECTIONS;
         const th08::PlayerRawShtFile *sht = focus ? pl.secondaryShtFile : pl.primaryShtFile;
         const int d = a % N_DIRECTIONS;
-        float speed = 0;
-        if (sht && d) {
-            const bool diag = dir_x[d] && dir_y[d];
-            speed = focus ? (diag ? sht->focusedDiagonalSpeed : sht->focusedAxisSpeed)
-                          : (diag ? sht->normalDiagonalSpeed : sht->normalAxisSpeed);
-        }
-        const float vx = dir_x[d] * speed * pl.horizontalSpeedMultiplier;
-        const float vy = dir_y[d] * speed * pl.verticalSpeedMultiplier;
+        if (!sht || !d) return;
+        const bool diag = dir_x[d] && dir_y[d];
+        const float speed = focus ? (diag ? sht->focusedDiagonalSpeed : sht->focusedAxisSpeed)
+                                  : (diag ? sht->normalDiagonalSpeed : sht->normalAxisSpeed);
+        *vx = dir_x[d] * speed * pl.horizontalSpeedMultiplier;
+        *vy = dir_y[d] * speed * pl.verticalSpeedMultiplier;
+    };
+    // Input acts one frame late: the next frame moves by the previous action
+    // (version 13; the clearance used to apply the new action at once).
+    float lvx, lvy;
+    velocity(last_action, &lvx, &lvy);
+    for (int a = 0; a < N_ACTIONS; a++) {
+        float *f = o + a * OBS_CLEARANCE_FEATURES;
+        float vx, vy;
+        velocity(a, &vx, &vy);
         float near_gap = 1e9f, far_gap = 1e9f;
         int contact = 0;
         float qx = px, qy = py;
         for (int t = 1; t <= OBS_HORIZON; t++) {
-            qx = clipf(qx + vx, x0, x1);
-            qy = clipf(qy + vy, y0, y1);
+            qx = clipf(qx + (t == 1 ? lvx : vx), x0, x1);
+            qy = clipf(qy + (t == 1 ? lvy : vy), y0, y1);
             const float ox = qx - px, oy = qy - py;  // player offset from now
             float g = 1e9f;
             for (size_t m = 0; m < movers.size(); m++) {

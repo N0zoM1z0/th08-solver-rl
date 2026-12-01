@@ -14,7 +14,7 @@ before score, at most 16 CPU cores.
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
-| Easy route | pure RL: 24 of 720 complete no-miss, no-bomb runs (3.3%, V014-V016); with the evaluation-only shield (`--shield 3`, a hand-written rule on the clearance): 57 of 240 (23.75%, V017). Replays verified on retail `th08.exe` (some hit the retail host's known desync). See [RESULTS.md](RESULTS.md) |
+| Easy route | with observation 13 and the shield (`--shield 3`): 186 of 240 complete no-miss, no-bomb runs (77.5%, V019); Final A (80%) is the last barrier. Pure RL (no shield): 4.2% with observation 12 (V018). Replays verified on retail `th08.exe` (some hit the retail host's known desync). See [RESULTS.md](RESULTS.md) |
 
 ## Owner's conventions
 
@@ -102,6 +102,9 @@ The venv needs torch from the CPU index with PyPI as fallback:
 14. Parallel `th08_play` processes need their own working directories (the
     scripts do it); sharing one corrupts th08.cfg / score.dat and aborts
     some of them with a double free.
+17. Inputs act one frame late: the clearance's first frame must move the
+    player by the previous action (observation 13). Ignoring it cost about
+    half of the shielded Final A clears (49/120 -> 94/120 held out).
 16. The shield (decided with the owner: a general rule on screen-visible
     hazards, acceptable; beware of overfitting it): `apply_shield` in
     env/obs.cpp, `--shield K` for th08_play / stage_eval / route_eval and
