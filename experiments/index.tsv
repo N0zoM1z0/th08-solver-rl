@@ -37,4 +37,5 @@ E028	configs/e028_easy_late_contact.toml	2026-12-01	E027 + penalty 0.1 for decis
 E029	configs/e029_easy_late_contact16.toml	2026-12-01	E028 with the alternative clear for 16 frames, warm start E028 it75	9.3M (stopped)	first Stage 5 clears (5-20%); 4A ~14.5k frames, no clear; Final A ~6k
 E030	configs/e030_easy_stage4a_contact.toml	2026-12-01	Stage 4A alone, otherwise E029, warm start E029 it150	6.1M (stopped)	4A 31-54% sampled; it75 13/30 at T 0.5 (E029: no 4A clear)
 E031	configs/e031_easy_stage5_contact.toml	2026-12-01	Stage 5 alone, otherwise E030, warm start E029 it150	6.7M (stopped)	20-25% clears (sampled); misses in spell 108 with curving bullets
-E032	configs/e032_easy_stage5_turning.toml	2026-12-01	E031 + observation v11 (turning bullets in the clearance), warm start E031 it100	25M	running
+E032	configs/e032_easy_stage5_turning.toml	2026-12-01	E031 + observation v11 (turning bullets in the clearance), warm start E031 it100	7.0M (stopped)	~32% sampled; it100 14/30 at T 0.5 (E031: 20-25%)
+E033	configs/e033_easy_final_a.toml	2026-12-01	Final A alone, v11, contact penalty, warm start E029 it150	25M	running
