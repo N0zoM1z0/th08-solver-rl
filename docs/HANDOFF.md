@@ -83,20 +83,41 @@ The venv needs torch from the CPU index with PyPI as fallback:
 9. Look at the decisions before a miss (`th08_play --trace`), not only at
    the miss: E024 walked into a lone slow bullet with probability 1.00
    while chasing an item, which pass rates alone never showed (E025).
+10. The per-action clearance (observation 9-11: each action held 24
+    frames, bullets with their turning, lasers, enemies) was the largest
+    single gain; the contact penalty teaches the policy to use it away from
+    where it trained. Check forecasts with `th08_play --forecast-check`.
+11. Train the later stages one network per stage from practice starts, with
+    long rewinds (`rewinds = 30`; the worker keeps each resume point as a
+    snapshot) so the chains reach and repeat the last cards. Long rewinds
+    did not help the chained Stages 1-3 (E043).
+12. Sampled training numbers (T 1) say little about T 0.5: later
+    checkpoints often got worse at T 0.5 while the logs held (E039, E040,
+    E043). Compare checkpoints with `scripts/stage_eval.py` (practice) or
+    `scripts/route_eval.py --stages 3` on 60-120 seeds; a learning rate of
+    1e-4 kept later Final A checkpoints from collapsing (E044).
+13. Inputs that differ between practice and story runs hurt the members
+    trained in practice: lives and bombs (fixed in observation 12, V012).
+    Dump the scalars at stage starts with `TH08_DUMP_SCALARS=1 th08_play`.
+14. Parallel `th08_play` processes need their own working directories (the
+    scripts do it); sharing one corrupts th08.cfg / score.dat and aborts
+    some of them with a double free.
+15. Verify replays on the retail executable (`build/retail_host/th08replay`
+    with the replay staged as `replay/th8_01.rpy`) and with
+    `th08_replay_check`; some replays desync on the retail host as some
+    human ones do (V014: 2 of 9).
 
 ## Next steps
 
-1. Follow E024 (chained Stages 1-3). The power deficit (~35 of 128 after
-   Stage 1 against ~115 for humans) comes from never visiting the top of
-   the screen, where items are collected; neither a power reward nor items
-   in view nor imitation (as tried) changed it. Options: a curriculum that
-   starts episodes with the player high on the screen, a reward for the
-   game's item collection, or chained training that simply copes with low
-   power. Scarlet's route is 1, 2, 3, 4A, 5, Final A (indices 0, 1, 2, 3, 5, 6).
-2. Complete-run evaluation of the bundle: `scripts/route_eval.py
-   <default.bin> --member 2=<stage3.bin> ... --temperature 0.5`; single
-   stages: `scripts/stage_eval.py <policy.bin> --stage N --temperature 0.5`.
-   Evaluation runs need their own working directories (the scripts do it).
-3. Behaviour cloning (B001) is available as a tool; alone it plays poorly.
-4. Check exported replays on retail under Wine as well (so far: port and
-   retail host).
+1. Current members (V014, 3.75% complete runs): E041 final (Stages 1-3),
+   E039 it75 (4A), E042 it50 (Stage 5), E044 it75 (Final A); exported
+   policies in `run/bundle5/` (not tracked; export with
+   `ActorCritic.load_expanding` + `export`). Evaluate the route with
+   `scripts/route_eval.py s123.bin --member 3=4a.bin --member 5=s5.bin
+   --member 6=fa.bin --seeds A-B --temperature 0.5`.
+2. Losses per stage in V014: 4A 59 of 240 runs, Stage 2 49, Stage 3 35,
+   Final A 31 (19 of 34 misses in its last card, spell 143), Stage 5 30.
+3. Ideas not tried yet: start episodes at a chosen card (a pool of
+   mid-stage snapshots) to train the last cards directly; a larger
+   network; Normal difficulty and the other teams once Easy is reliable.
+4. Play the replays under Wine as well (so far: port and native retail host).
