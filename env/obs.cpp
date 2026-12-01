@@ -53,14 +53,22 @@ std::uint16_t action_input(int action) {
 
 void set_danger_scale(float pixels) { g_danger_scale = pixels; }
 
-bool apply_shield(const float *obs, float *logits, int frames) {
-    const float *c = obs + OBS_DIM - N_ACTIONS * OBS_CLEARANCE_FEATURES;
+bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap) {
+    const float *c = obs + OBS_CLEARANCE_OFFSET;
+    const float *esc = obs + OBS_ESCAPE_OFFSET;
     const float limit = float(OBS_HORIZON + 1 - frames) / OBS_HORIZON - 1e-4f;
-    bool any_safe = false, masked = false;
+    bool open[N_ACTIONS], any_safe = false, masked = false;
     for (int i = 0; i < N_ACTIONS; i++) any_safe = any_safe || c[i * OBS_CLEARANCE_FEATURES + 2] < limit;
-    if (!any_safe) return false;
+    for (int i = 0; i < N_ACTIONS; i++) open[i] = !any_safe || c[i * OBS_CLEARANCE_FEATURES + 2] < limit;
+    if (anti_trap) {
+        // Among the remaining actions, rule out those with no escape when one has some.
+        bool any_escape = false;
+        for (int i = 0; i < N_ACTIONS; i++) any_escape = any_escape || (open[i] && esc[i] > 1e-6f);
+        if (any_escape)
+            for (int i = 0; i < N_ACTIONS; i++) open[i] = open[i] && esc[i] > 1e-6f;
+    }
     for (int i = 0; i < N_ACTIONS; i++)
-        if (c[i * OBS_CLEARANCE_FEATURES + 2] >= limit) {
+        if (!open[i]) {
             logits[i] = -1e9f;
             masked = true;
         }
@@ -378,6 +386,7 @@ float build_observation(th08::headless::Session &session, const th08::headless::
     // (version 13; the clearance used to apply the new action at once).
     float lvx, lvy;
     velocity(last_action, &lvx, &lvy);
+    bool any_contact = false;
     for (int a = 0; a < N_ACTIONS; a++) {
         float *f = o + a * OBS_CLEARANCE_FEATURES;
         float vx, vy;
@@ -410,6 +419,68 @@ float build_observation(th08::headless::Session &session, const th08::headless::
         f[0] = clipf(near_gap / 8.0f, -1, 4);
         f[1] = clipf(far_gap / 16.0f, -1, 4);
         f[2] = contact ? float(OBS_HORIZON + 1 - contact) / OBS_HORIZON : 0;
+        any_contact = any_contact || contact;
+    }
+    o += N_ACTIONS * OBS_CLEARANCE_FEATURES;
+
+    // ---- Escapes (version 14): take action a for OBS_ESCAPE_SWITCH decisions
+    // (the first frame still moves by the previous action), then any action b
+    // for the rest of the horizon; the fraction of b that never touch a hazard.
+    // Only computed when some held action meets a hazard within the horizon.
+    float *esc = o;
+    if (!any_contact) {
+        for (int a = 0; a < N_ACTIONS; a++) esc[a] = 1;
+        return danger;
+    }
+    // Per frame, the movers the player can reach by then (speed <= kMaxPlayerSpeed).
+    std::vector<std::vector<int>> near(OBS_HORIZON + 1);
+    for (size_t m = 0; m < movers.size(); m++)
+        for (int t = 1; t <= OBS_HORIZON; t++) {
+            const float *q = &traj[2 * (m * OBS_HORIZON + t - 1)];
+            if (std::max(std::fabs(q[0]) - movers[m].ex, std::fabs(q[1]) - movers[m].ey) < kMaxPlayerSpeed * t + 1)
+                near[t].push_back(int(m));
+        }
+    auto hit = [&](int t, float qx, float qy) {
+        const float ox = qx - px, oy = qy - py;
+        for (int m : near[t]) {
+            const float *q = &traj[2 * (m * OBS_HORIZON + t - 1)];
+            if (std::fabs(q[0] - ox) < movers[m].ex && std::fabs(q[1] - oy) < movers[m].ey) return true;
+        }
+        for (const auto &b : beams) {
+            if (t < b.on || t >= b.off) continue;
+            const float rx = qx - b.ox, ry = qy - b.oy;
+            const float u = rx * b.c + ry * b.s, v = -rx * b.s + ry * b.c;
+            const float end = b.end + t * b.speed;
+            const float start = std::max(0.0f, std::max(b.start, end - b.length));
+            const float mid = (start + end) / 2, half = (end - start) / 2 * (start > 0 ? 0.7f : 1.0f);
+            if (std::fabs(u - mid) < half + hx && std::fabs(v) < b.half_v + hy) return true;
+        }
+        return false;
+    };
+    float avx[N_ACTIONS], avy[N_ACTIONS];
+    for (int a = 0; a < N_ACTIONS; a++) velocity(a, &avx[a], &avy[a]);
+    const int first = OBS_ESCAPE_SWITCH + 1;  // frames moved before b takes over (one frame of input delay)
+    for (int a = 0; a < N_ACTIONS; a++) {
+        float qx = px, qy = py;
+        bool dead = false;
+        for (int t = 1; t <= first && !dead; t++) {
+            qx = clipf(qx + (t == 1 ? lvx : avx[a]), x0, x1);
+            qy = clipf(qy + (t == 1 ? lvy : avy[a]), y0, y1);
+            dead = hit(t, qx, qy);
+        }
+        int ok = 0;
+        if (!dead)
+            for (int b = 0; b < N_ACTIONS; b++) {
+                float rx = qx, ry = qy;
+                bool d = false;
+                for (int t = first + 1; t <= OBS_HORIZON && !d; t++) {
+                    rx = clipf(rx + avx[b], x0, x1);
+                    ry = clipf(ry + avy[b], y0, y1);
+                    d = hit(t, rx, ry);
+                }
+                ok += !d;
+            }
+        esc[a] = float(ok) / N_ACTIONS;
     }
     return danger;
 }

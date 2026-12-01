@@ -103,6 +103,11 @@ The venv needs torch from the CPU index with PyPI as fallback:
 14. Parallel `th08_play` processes need their own working directories (the
     scripts do it); sharing one corrupts th08.cfg / score.dat and aborts
     some of them with a double free.
+18. Being cornered: on Normal the shielded misses came with no clear action
+    left. Observation 14 adds per-action escapes (two-segment forecasts);
+    `--anti-trap` rules out actions without escapes when others have some
+    (Normal 4A held out 70/120 -> 106/120, Final A 50 -> 62; Easy Final A
+    103 -> 97, within noise).
 17. Inputs act one frame late: the clearance's first frame must move the
     player by the previous action (observation 13). Ignoring it cost about
     half of the shielded Final A clears (49/120 -> 94/120 held out).

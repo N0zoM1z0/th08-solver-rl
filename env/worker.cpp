@@ -12,7 +12,7 @@
 //          --weights-dir <dir> [--worker N] [--seed N] [--difficulty N] [--shot N]
 //          [--stage N] [--stages N] [--decision-frames N] [--max-frames N]
 //          [--rewinds N] [--snapshot-every N] [--snapshots N] [--danger-scale PIXELS]
-//          [--start-stages S,S,...] [--spell-damage-scale X] [--shield K]
+//          [--start-stages S,S,...] [--spell-damage-scale X] [--shield K] [--anti-trap 0|1]
 //
 // --spell-damage-scale: boss damage during spell cards is multiplied by X in
 // the records. The game divides shot damage by 7 during spell cards
@@ -68,6 +68,7 @@ struct Args {
     std::vector<int> start_stages;  // empty: --stage
     float spell_damage_scale = 1.0f;
     int shield = 0;  // apply_shield (obs.hpp) before sampling; the recorded logp is the shielded one
+    bool anti_trap = false;
 };
 Args g_args;
 ShmHeader *g_hdr;
@@ -314,7 +315,7 @@ void run_episode(std::uint32_t index) {
         } else {
             policy.logits(obs, logits);
             const double u = double(splitmix64(rng) >> 11) * (1.0 / 9007199254740992.0);
-            if (g_args.shield > 0) apply_shield(obs, logits, g_args.shield);
+            if (g_args.shield > 0) apply_shield(obs, logits, g_args.shield, g_args.anti_trap);
             action = choose_action(logits, N_ACTIONS, u, g_hdr->greedy != 0, &logp);
         }
         Record &r = append();
@@ -402,6 +403,7 @@ void parse(int argc, char **argv) {
         else if (k == "--danger-scale") g_args.danger_scale = float(std::atof(v));
         else if (k == "--spell-damage-scale") g_args.spell_damage_scale = float(std::atof(v));
         else if (k == "--shield") g_args.shield = std::atoi(v);
+        else if (k == "--anti-trap") g_args.anti_trap = std::atoi(v) != 0;
         else if (k == "--start-stages") {
             for (const char *c = v; *c;) {
                 g_args.start_stages.push_back(std::atoi(c));

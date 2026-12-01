@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 13 // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE; 10: lasers in OBS_CLEARANCE; 11: turning bullets in it; 12: lives and bombs fixed; 13: input delay in OBS_CLEARANCE
+#define PROTO_VERSION 14 // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE; 10: lasers in OBS_CLEARANCE; 11: turning bullets in it; 12: lives and bombs fixed; 13: input delay in OBS_CLEARANCE; 14: OBS_ESCAPE
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held
@@ -58,10 +58,17 @@
 // (policies walked into single slow bullets at Stage 1's boss with p ~1).
 #define OBS_HORIZON 24
 #define OBS_CLEARANCE_FEATURES 3
-#define OBS_DIM (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \
-                 OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA + \
-                 OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES + \
-                 N_ACTIONS * OBS_CLEARANCE_FEATURES)
+#define OBS_CLEARANCE_OFFSET (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \
+                              OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + \
+                              OBS_EXTRA + OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES)
+// Appended in version 14: per action, its escapes: the fraction of follow-up
+// actions that, taken after OBS_ESCAPE_SWITCH frames of this one, stay clear
+// for the rest of the horizon (0: this action corners the player). 1 when no
+// action meets a hazard within the horizon. Shielded misses on Normal came
+// with every action already in contact a few frames ahead.
+#define OBS_ESCAPE_SWITCH 4
+#define OBS_ESCAPE_OFFSET (OBS_CLEARANCE_OFFSET + N_ACTIONS * OBS_CLEARANCE_FEATURES)
+#define OBS_DIM (OBS_ESCAPE_OFFSET + N_ACTIONS)
 
 enum { MSG_HELLO = 1, MSG_DONE = 2 };
 enum { CMD_COLLECT = 1, CMD_QUIT = 2 };

@@ -29,7 +29,9 @@ void set_danger_scale(float pixels);
 // actions whose clearance in `obs` predicts a first contact within `frames`
 // frames get logit -1e9 when some action has no contact that soon. Returns
 // whether it masked anything. th08rl/ppo.py shield_mask mirrors it.
-bool apply_shield(const float *obs, float *logits, int frames);
+// With anti_trap, among the actions left it also rules out those whose
+// escapes (OBS_ESCAPE) are 0 when another one has some.
+bool apply_shield(const float *obs, float *logits, int frames, bool anti_trap = false);
 
 float wall_proximity(const th08::headless::State &state);
 float build_observation(th08::headless::Session &session, const th08::headless::State &state, int last_action,

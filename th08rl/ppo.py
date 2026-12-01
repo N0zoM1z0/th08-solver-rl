@@ -59,7 +59,7 @@ def contact_mask(recs, frames: int, clear_for: int = P.OBS_HORIZON + 1) -> np.nd
     by the observation's clearance while another action stays clear for at
     least `clear_for` frames (beyond the horizon: no contact in it)."""
     n = len(recs)
-    c = recs["obs"][:, P.OBS_DIM - P.N_ACTIONS * P.OBS_CLEARANCE_FEATURES:]
+    c = recs["obs"][:, P.OBS_CLEARANCE_OFFSET:P.OBS_ESCAPE_OFFSET]
     c = c.reshape(n, P.N_ACTIONS, P.OBS_CLEARANCE_FEATURES)[:, :, 2]
     chosen = c[np.arange(n), np.clip(recs["action"], 0, P.N_ACTIONS - 1)]
     # Feature 2 is (H + 1 - t) / H for a first contact at frame t, 0 for none.
@@ -127,6 +127,7 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
 @dataclass
 class PPOConfig:
     shield: int = 0  # set from [env] shield: the update masks logits as the workers did
+    anti_trap: bool = False  # set from [env] anti_trap
     lr: float = 3e-4
     epochs: int = 4
     minibatch: int = 4096
@@ -137,15 +138,21 @@ class PPOConfig:
     target_kl: float = 0.03
 
 
-def shield_mask(obs: torch.Tensor, frames: int) -> torch.Tensor:
+def shield_mask(obs: torch.Tensor, frames: int, anti_trap: bool = False) -> torch.Tensor:
     """The actions env/obs.cpp apply_shield rules out: first contact within
-    `frames` frames by the clearance while some action has none that soon."""
-    c = obs[:, P.OBS_DIM - P.N_ACTIONS * P.OBS_CLEARANCE_FEATURES:]
+    `frames` frames by the clearance while some action has none that soon;
+    with anti_trap, then those without escapes when a remaining one has some."""
+    c = obs[:, P.OBS_CLEARANCE_OFFSET:P.OBS_ESCAPE_OFFSET]
     c = c.reshape(-1, P.N_ACTIONS, P.OBS_CLEARANCE_FEATURES)[:, :, 2]
     limit = torch.tensor(float(P.OBS_HORIZON + 1 - frames) / P.OBS_HORIZON, dtype=torch.float32) - \
         torch.tensor(1e-4, dtype=torch.float32)
     contact = c >= limit
-    return contact & (~contact).any(dim=1, keepdim=True)
+    open_ = ~contact | contact.all(dim=1, keepdim=True)
+    if anti_trap:
+        has_esc = obs[:, P.OBS_ESCAPE_OFFSET:P.OBS_ESCAPE_OFFSET + P.N_ACTIONS] > 1e-6
+        any_esc = (open_ & has_esc).any(dim=1, keepdim=True)
+        open_ = open_ & (has_esc | ~any_esc)
+    return ~open_
 
 
 def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generator, demos=None,
@@ -170,7 +177,7 @@ def ppo_update(model, opt, batch: Batch, cfg: PPOConfig, rng: np.random.Generato
             mb = torch.from_numpy(perm[start:start + cfg.minibatch])
             logits, value = model(obs[mb])
             if cfg.shield:
-                logits = logits.masked_fill(shield_mask(obs[mb], cfg.shield), -1e9)
+                logits = logits.masked_fill(shield_mask(obs[mb], cfg.shield, cfg.anti_trap), -1e9)
             dist = torch.distributions.Categorical(logits=logits)
             logp = dist.log_prob(act[mb])
             ratio = torch.exp(logp - old_logp[mb])

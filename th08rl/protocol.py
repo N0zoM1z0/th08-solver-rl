@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 PROTO_MAGIC = 0x52383054
-PROTO_VERSION = 13  # 12: lives and bombs entries fixed; 13: clearance with the one-frame input delay
+PROTO_VERSION = 14  # 14: per-action escapes; 12: lives and bombs entries fixed; 13: clearance with the one-frame input delay
 
 N_DIRECTIONS = 9
 N_ACTIONS = 18
@@ -20,10 +20,12 @@ OBS_EXTRA = 6  # version 3: boss presence, position, life fraction; spell time l
 OBS_ENEMIES, OBS_ENEMY_FEATURES = 8, 6  # version 6: nearest collidable enemies with motion
 OBS_ITEMS, OBS_ITEM_FEATURES = 8, 4  # version 8: nearest items
 OBS_HORIZON, OBS_CLEARANCE_FEATURES = 24, 3  # version 9: clearance of each action held for the horizon (10: lasers too; 11: turning bullets)
-OBS_DIM = (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID
-           + OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA
-           + OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES
-           + N_ACTIONS * OBS_CLEARANCE_FEATURES)
+OBS_CLEARANCE_OFFSET = (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID
+                        + OBS_BODIES * OBS_BODY_FEATURES + OBS_LASERS * OBS_LASER_FEATURES + N_ACTIONS + OBS_EXTRA
+                        + OBS_ENEMIES * OBS_ENEMY_FEATURES + OBS_ITEMS * OBS_ITEM_FEATURES)
+OBS_ESCAPE_SWITCH = 4  # version 14: per action, the fraction of follow-ups that stay clear after it
+OBS_ESCAPE_OFFSET = OBS_CLEARANCE_OFFSET + N_ACTIONS * OBS_CLEARANCE_FEATURES
+OBS_DIM = OBS_ESCAPE_OFFSET + N_ACTIONS
 
 MSG_HELLO, MSG_DONE = 1, 2
 CMD_COLLECT, CMD_QUIT = 1, 2

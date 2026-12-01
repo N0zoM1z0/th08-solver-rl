@@ -28,6 +28,8 @@ def run(seed, args, work):
         cmd += ["--sample", "--temperature", str(args.temperature)]
     if args.shield:
         cmd += ["--shield", str(args.shield)]
+    if args.anti_trap:
+        cmd += ["--anti-trap"]
     for m in args.member:
         st, paths = m.split("=", 1)
         cmd += ["--member", f"{st}=" + ",".join(str(Path(p).resolve()) for p in paths.split(","))]
@@ -52,6 +54,7 @@ def main():
     ap.add_argument("--decision-frames", type=int, default=1)
     ap.add_argument("--shield", type=int, default=0,
                     help="th08_play --shield K: rule out actions predicted to touch a hazard within K frames (not RL)")
+    ap.add_argument("--anti-trap", action="store_true", help="with --shield: also rule out actions without escapes")
     ap.add_argument("--difficulty", type=int, default=0)
     ap.add_argument("--max-frames", type=int, default=50000)
     ap.add_argument("--member", action="append", default=[],
