@@ -19,6 +19,7 @@ clear without a miss or a bomb, with observation version 13 (the
 clearance models the one-frame input delay) and the shield (`--shield 3`).
 Per stage 100% / 99.6% / 99.6% / 98% (4A) / 99.6% (Stage 5) / 80% (Final
 A). Replays verified on the retail `th08.exe` (`experiments/V019/replays/`).
+Without the shield, on the same seeds (pure RL, V020): 29 of 240 (12.1%).
 
 **With a shield (V017):** the same policies plus a hand-written safety rule
 (`th08_play --shield 3`: rule out actions whose clearance predicts contact
