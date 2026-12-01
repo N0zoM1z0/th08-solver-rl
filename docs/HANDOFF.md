@@ -103,6 +103,9 @@ The venv needs torch from the CPU index with PyPI as fallback:
 14. Parallel `th08_play` processes need their own working directories (the
     scripts do it); sharing one corrupts th08.cfg / score.dat and aborts
     some of them with a double free.
+19. Grazing kills through forecast errors: `--shield-margin 2` prefers
+    actions keeping 2 px from every hazard over 8 frames (held out: Normal
+    Final A 51 -> 77/120, Easy Final A 101 -> 108, Normal 4A 106 -> 114).
 18. Being cornered: on Normal the shielded misses came with no clear action
     left. Observation 14 adds per-action escapes (two-segment forecasts);
     `--anti-trap` rules out actions without escapes when others have some
