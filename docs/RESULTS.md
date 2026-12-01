@@ -14,11 +14,14 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-**Latest (V013):** 3 of 180 complete Easy runs (1.7%) clear Final A without a
-miss or a bomb, all three verified on the retail `th08.exe`
-(`experiments/V013/replays/`); per stage 96% / 73% / 81% / 48% (4A) / 53%
-(Stage 5) / 12% (Final A), members E041 / E039 / E042 / E040, observation
-version 12.
+**Latest (V014):** 9 of 240 new complete Easy runs (3.75%) clear Final A
+without a miss or a bomb; per stage 89% / 77% / 79% / 54% (4A) / 57%
+(Stage 5) / 22.5% (Final A), members E041 / E039 / E042 / E044,
+observation version 12. Seven of the nine replays play back identically on
+the retail `th08.exe`; two desync in Stage 1 on the retail host, as 28 of
+the 108 human replays do (`experiments/V014/replays/`).
+
+V013: 3 of 180 (1.7%), all three verified on the retail `th08.exe`.
 
 **First complete run (V011, December 1, 2026):** of 180 complete Easy runs
 at T 0.5 with per-stage members E035 (Stages 1-3) / E039 (4A) / E032
