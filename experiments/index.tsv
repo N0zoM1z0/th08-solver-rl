@@ -71,3 +71,4 @@ V019	V018 members (FA: E050 it75), observation v13, shield 3	2026-12-01	240 new 
 V020	V019 without the shield (pure RL, observation v13)	2026-12-01	240 complete Easy runs (V019 seeds), T 0.5	-	29 complete (12.1%; v12 pure RL 4.2%)
 V021	V019 members on Normal, shield 3	2026-12-01	120 complete Normal runs, T 0.5	-	2 complete (1.7%, verified on retail); S2 94%, S3 74%, 4A 17%
 V022	V019 members on Normal, no shield	2026-12-01	120 complete Normal runs, T 0.5	-	0 complete; S1 80%, S2 22%
+E051	configs/e051_normal_stage4a_shield.toml	2026-12-01	Normal Stage 4A from E045 it50, v13, shield 3 in training, lr 1e-4	12M	running
