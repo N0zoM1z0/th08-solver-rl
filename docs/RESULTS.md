@@ -14,7 +14,11 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-**Latest (V014):** 9 of 240 new complete Easy runs (3.75%) clear Final A
+**V015** (4A played by a three-checkpoint ensemble, 4A 54/120 -> 71/120
+from practice starts): 7 of 240 (2.9%); V014 and V015 together 16 of 480
+complete runs (3.3%).
+
+**V014:** 9 of 240 new complete Easy runs (3.75%) clear Final A
 without a miss or a bomb; per stage 89% / 77% / 79% / 54% (4A) / 57%
 (Stage 5) / 22.5% (Final A), members E041 / E039 / E042 / E044,
 observation version 12. Seven of the nine replays play back identically on

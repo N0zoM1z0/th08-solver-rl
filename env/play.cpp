@@ -5,7 +5,8 @@
 //          [--stages N] [--decision-frames N] [--max-frames N] [--every N] [--sample]
 //          [--replay-out FILE]   save the game's replay of a cleared episode
 //          [--practice]          start --stage in practice mode (as the worker's --start-stages)
-//          [--member STAGE=FILE] play STAGE with another policy (a per-stage bundle); repeatable
+//          [--member STAGE=FILE[,FILE...]] play STAGE with another policy (a per-stage bundle); repeatable;
+//                                several files: an ensemble averaging their logits
 //          [--probe-damage N]    at the first boss frame, measure the boss life fixed inputs take in N frames
 //          [--temperature T]     with --sample: sample from softmax(logits / T)
 //          [--trace FRAME]       from FRAME on, print every decision: action probabilities and nearest bullets
@@ -32,6 +33,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -102,14 +104,23 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 1;
     }
-    Policy members[9];
+    // A member may be an ensemble: comma-separated files whose logits are averaged.
+    std::vector<std::unique_ptr<Policy>> members[9];
     bool has_member[9] = {};
     for (const auto &m : member_files) {
         if (m.first < 0 || m.first > 8) return 2;
-        err = members[m.first].load(m.second, OBS_DIM, N_ACTIONS);
-        if (!err.empty()) {
-            std::fprintf(stderr, "%s\n", err.c_str());
-            return 1;
+        for (size_t start = 0;;) {
+            const size_t comma = m.second.find(',', start);
+            members[m.first].push_back(std::make_unique<Policy>());
+            err = members[m.first].back()->load(
+                m.second.substr(start, comma == std::string::npos ? std::string::npos : comma - start), OBS_DIM,
+                N_ACTIONS);
+            if (!err.empty()) {
+                std::fprintf(stderr, "%s\n", err.c_str());
+                return 1;
+            }
+            if (comma == std::string::npos) break;
+            start = comma + 1;
         }
         has_member[m.first] = true;
     }
@@ -209,8 +220,20 @@ int main(int argc, char **argv) {
             }
             return 0;
         }
-        const Policy &active = s.stage >= 0 && s.stage <= 8 && has_member[s.stage] ? members[s.stage] : policy;
-        active.logits(obs, logits);
+        if (s.stage >= 0 && s.stage <= 8 && has_member[s.stage]) {
+            const auto &ens = members[s.stage];
+            ens[0]->logits(obs, logits);
+            if (ens.size() > 1) {
+                float more[N_ACTIONS];
+                for (size_t k = 1; k < ens.size(); k++) {
+                    ens[k]->logits(obs, more);
+                    for (int i = 0; i < N_ACTIONS; i++) logits[i] += more[i];
+                }
+                for (int i = 0; i < N_ACTIONS; i++) logits[i] /= float(ens.size());
+            }
+        } else {
+            policy.logits(obs, logits);
+        }
         if (temperature != 1.0)
             for (int i = 0; i < N_ACTIONS; i++) logits[i] = float(logits[i] / temperature);
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;

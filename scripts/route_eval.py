@@ -27,8 +27,8 @@ def run(seed, args, work):
     if not args.greedy:
         cmd += ["--sample", "--temperature", str(args.temperature)]
     for m in args.member:
-        st, path = m.split("=", 1)
-        cmd += ["--member", f"{st}={Path(path).resolve()}"]
+        st, paths = m.split("=", 1)  # several comma-separated files: an ensemble
+        cmd += ["--member", f"{st}=" + ",".join(str(Path(p).resolve()) for p in paths.split(","))]
     # Each run gets its own working directory: the game reads and writes
     # th08.cfg and score.dat there, and parallel runs sharing one directory
     # read each other's half-written files.

@@ -7,6 +7,7 @@ a temperature.
 
 Usage: scripts/stage_eval.py <policy.bin> --stage N [--seeds A-B] [--jobs N]
          [--greedy | --temperature T] [--decision-frames N] [--difficulty N]
+         [--member STAGE=FILE[,FILE...]]
 """
 import argparse
 import json
@@ -25,6 +26,9 @@ def run(seed, args, work):
         cmd.append("--practice")
     if not args.greedy:
         cmd += ["--sample", "--temperature", str(args.temperature)]
+    for m in args.member:
+        st, paths = m.split("=", 1)
+        cmd += ["--member", f"{st}=" + ",".join(str(Path(p).resolve()) for p in paths.split(","))]
     # Each run gets its own working directory: the game reads and writes
     # th08.cfg and score.dat there, and parallel runs sharing one directory
     # read each other's half-written files.
@@ -46,6 +50,8 @@ def main():
     ap.add_argument("--decision-frames", type=int, default=1)
     ap.add_argument("--difficulty", type=int, default=0)
     ap.add_argument("--max-frames", type=int, default=50000)
+    ap.add_argument("--member", action="append", default=[],
+                    help="STAGE=FILE[,FILE...]: play STAGE with this policy or ensemble (th08_play --member)")
     args = ap.parse_args()
     a, b = (int(x) for x in args.seeds.split("-"))
     work = ROOT / "run" / "stage-eval"
