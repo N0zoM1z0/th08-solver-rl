@@ -69,3 +69,5 @@ V018	scripts/route_eval.py, E048 final + 4A ensemble + E049 it150 + E044 it75 (p
 E050	configs/e050_easy_final_a_shield.toml	2026-12-01	E044 it75 trained with the shield in the loop (shield 3), lr 1e-4	4.9M (stopped)	held-out 49/120 vs 45/120 (v12); with v13 94/120
 V019	V018 members (FA: E050 it75), observation v13, shield 3	2026-12-01	240 new complete Easy runs, T 0.5	-	186 complete (77.5%); 4A 98%, S5 99.6%, FA 80%
 V020	V019 without the shield (pure RL, observation v13)	2026-12-01	240 complete Easy runs (V019 seeds), T 0.5	-	29 complete (12.1%; v12 pure RL 4.2%)
+V021	V019 members on Normal, shield 3	2026-12-01	120 complete Normal runs, T 0.5	-	2 complete (1.7%, verified on retail); S2 94%, S3 74%, 4A 17%
+V022	V019 members on Normal, no shield	2026-12-01	120 complete Normal runs, T 0.5	-	0 complete; S1 80%, S2 22%

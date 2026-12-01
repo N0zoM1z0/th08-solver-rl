@@ -21,6 +21,10 @@ Per stage 100% / 99.6% / 99.6% / 98% (4A) / 99.6% (Stage 5) / 80% (Final
 A). Replays verified on the retail `th08.exe` (`experiments/V019/replays/`).
 Without the shield, on the same seeds (pure RL, V020): 29 of 240 (12.1%).
 
+**Normal, Easy-trained members (V021/V022):** with the shield 2 of 120
+complete runs (verified on retail; Stage 2 94%, Stage 3 74%, 4A 17%);
+without it none (Stage 1 80%, Stage 2 22%).
+
 **With a shield (V017):** the same policies plus a hand-written safety rule
 (`th08_play --shield 3`: rule out actions whose clearance predicts contact
 within 3 frames when another action has none that soon) clear 57 of 240
