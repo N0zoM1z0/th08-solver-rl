@@ -21,6 +21,12 @@ Per stage 100% / 99.6% / 99.6% / 98% (4A) / 99.6% (Stage 5) / 80% (Final
 A). Replays verified on the retail `th08.exe` (`experiments/V019/replays/`).
 Without the shield, on the same seeds (pure RL, V020): 29 of 240 (12.1%).
 
+**Latest, shield 3 + anti-trap + 2 px margin (observation 14):** Easy 211 of
+240 complete no-miss, no-bomb runs (87.9%, V028; Stages 1-5 all 240/240,
+Final A 88%); Normal 119 of 240 (49.6%, V027; Final A 59%). Random replays
+all identical on the retail th08.exe (`experiments/V027/replays/`,
+`experiments/V028/replays/`).
+
 **Easy with the anti-trap rule (V026):** 196 of 240 complete runs (81.7%);
 Stages 1-5 all 240/240, Final A 82%.
 

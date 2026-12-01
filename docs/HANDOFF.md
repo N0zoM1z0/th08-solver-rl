@@ -14,8 +14,8 @@ before score, at most 16 CPU cores.
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
-| Easy route | with the shield and the anti-trap rule (observation 14): 196 of 240 complete no-miss, no-bomb runs (81.7%, V026), Stages 1-5 all 240/240, Final A 82%. Shield only: 77.5% (V019); pure RL: 12.1% (V020). Replays verified on retail `th08.exe` (some hit the retail host's desync). See [RESULTS.md](RESULTS.md) |
-| Normal route | with the shield and the anti-trap rule: 83 of 240 complete runs (34.6%, V025; Final A 42% is the barrier). Shield only: 70 of 480 (14.6%, V023-V024); Final A (34-40%) and 4A (49-61%) are the barriers; in Normal 4A the shielded misses come with no clear action left (cornered earlier). Easy members on Normal: 2 of 120 with the shield, none without (V021/V022) |
+| Easy route | shield 3 + anti-trap + 2 px margin (observation 14): 211 of 240 complete no-miss, no-bomb runs (87.9%, V028), Stages 1-5 all 240/240, Final A 88%. Pure RL: 12.1% (V020). Replays verified on retail `th08.exe`. See [RESULTS.md](RESULTS.md) |
+| Normal route | shield 3 + anti-trap + 2 px margin: 119 of 240 complete runs (49.6%, V027); Final A (59%) is the barrier. Shield only: 14.6% (V023-V024) |
 
 ## Owner's conventions
 

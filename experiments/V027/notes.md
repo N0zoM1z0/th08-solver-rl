@@ -21,3 +21,19 @@ Held-out seeds 1340-1459 (never used before), T 0.5, practice starts:
 
 Complete runs on new seeds: V027 (Normal, 7840-8079) and V028 (Easy,
 5060-5299).
+
+## V027 (Normal) and V028 (Easy): complete runs, shield 3 + anti-trap + 2 px
+
+| Stage | Normal V025 | Normal V027 | Easy V026 | Easy V028 |
+| --- | ---: | ---: | ---: | ---: |
+| Stage 1 | 240/240 | 240/240 | 240/240 | 240/240 |
+| Stage 2 | 240/240 | 239/240 | 240/240 | 240/240 |
+| Stage 3 | 236/240 | 235/239 | 240/240 | 240/240 |
+| Stage 4A | 210/236 (89%) | 211/235 (90%) | 240/240 | 240/240 |
+| Stage 5 | 198/210 (94%) | 201/211 (95%) | 240/240 | 240/240 |
+| Final A | 83/198 (42%) | 119/201 (59%) | 196/240 (82%) | 211/240 (88%) |
+| Complete | 83 (34.6%) | 119 (49.6%) | 196 (81.7%) | 211 (87.9%) |
+
+Seeds: V027 7840-8079 (Normal), V028 5060-5299 (Easy), both new. Seven
+random replays (four Normal, three Easy, `replays/`) all identical on the
+retail th08.exe and natural in the port's checker.
