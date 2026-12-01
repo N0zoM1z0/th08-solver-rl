@@ -14,6 +14,12 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
+**Latest (V013):** 3 of 180 complete Easy runs (1.7%) clear Final A without a
+miss or a bomb, all three verified on the retail `th08.exe`
+(`experiments/V013/replays/`); per stage 96% / 73% / 81% / 48% (4A) / 53%
+(Stage 5) / 12% (Final A), members E041 / E039 / E042 / E040, observation
+version 12.
+
 **First complete run (V011, December 1, 2026):** of 180 complete Easy runs
 at T 0.5 with per-stage members E035 (Stages 1-3) / E039 (4A) / E032
 (Stage 5) / E040 (Final A), one (seed 2116) cleared Final A without a miss
@@ -74,6 +80,7 @@ port and on the retail executable (`experiments/E006/replays/`).
 | contact penalty (decision into predicted contact with a clear alternative) | later stages: 4A ~8k -> ~15k frames, first Stage 5 clears | E028, E029 |
 | one stage per network for the later stages | 4A 0 -> 30-54%, Stage 5 5-20% -> 20-25% | E030, E031 |
 | turning bullets in the clearance (version 11) | Stage 5 20-25% -> ~33% | E032 |
-| 30 rewinds per episode, resume points kept as snapshots | Final A: chains reach and pass the last card; first clears from the stage start (2/30) | E037, E038 |
+| 30 rewinds per episode, resume points kept as snapshots | Final A: chains reach and pass the last card; first clears from the stage start (2/30); 4A 11/30 -> 19/30; Stage 5 24/60 -> 29/60 | E037-E040, E039, E042 |
+| lives and bombs fixed in the observation (version 12) | 4A in story runs 41% -> 51% (practice-trained members saw 8 lives / 3 bombs in training, 5-7 / 4-6 in story runs) | V012 |
 
 Experiment records: [experiments/index.tsv](../experiments/index.tsv).
