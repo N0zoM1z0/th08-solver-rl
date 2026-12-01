@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 PROTO_MAGIC = 0x52383054
-PROTO_VERSION = 14  # 14: per-action escapes; 12: lives and bombs entries fixed; 13: clearance with the one-frame input delay
+PROTO_VERSION = 15  # 15: rotating and moving lasers in the clearance; 14: per-action escapes; 12: lives and bombs entries fixed; 13: clearance with the one-frame input delay
 
 N_DIRECTIONS = 9
 N_ACTIONS = 18

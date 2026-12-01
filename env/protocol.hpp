@@ -24,7 +24,7 @@
 #include <cstdint>
 
 #define PROTO_MAGIC 0x52383054u  // "T08R"
-#define PROTO_VERSION 14 // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE; 10: lasers in OBS_CLEARANCE; 11: turning bullets in it; 12: lives and bombs fixed; 13: input delay in OBS_CLEARANCE; 14: OBS_ESCAPE
+#define PROTO_VERSION 15 // 2: Record.damage; 3: OBS_EXTRA; 4: Record.danger; 5: Record.rewinds; 6: OBS_ENEMIES; 7: Record.wall; 8: OBS_ITEMS; 9: OBS_CLEARANCE; 10: lasers in OBS_CLEARANCE; 11: turning bullets in it; 12: lives and bombs fixed; 13: input delay in OBS_CLEARANCE; 14: OBS_ESCAPE; 15: rotating and moving lasers in OBS_CLEARANCE
 
 #define N_DIRECTIONS 9
 #define N_ACTIONS 18             // 9 directions x {unfocused, focused}; Shoot is always held

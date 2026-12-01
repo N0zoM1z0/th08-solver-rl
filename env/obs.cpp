@@ -361,16 +361,49 @@ float build_observation(th08::headless::Session &session, const th08::headless::
     // tail has left the origin), across it half of width / 2; the end moves
     // at `speed`. Starting lasers become lethal at hitbox_start_time,
     // despawning ones stay lethal for hitbox_end_delay frames.
-    struct Beam { float ox, oy, c, s, start, end, length, speed, half_v; int on, off; };
+    //
+    // Lasers that rotated and whose origin moved the same way over the last
+    // two frames keep doing so (version 15; Lunatic Final A sweeps rotating
+    // beams, which a fixed beam missed by ~1 px per frame at 170 px). The
+    // session reports each laser's change over the last update per pool slot.
+    struct Beam { float ox, oy, angle, dang, dox, doy, start, end, length, speed, half_v; int on, off; };
+    struct LaserTrack { float dang, dox, doy; std::uint64_t call; };
+    static std::vector<LaserTrack> laser_tracks;
     std::vector<Beam> beams;
     for (const auto &l : lasers) {
+        float dang = 0, dox = 0, doy = 0;
+        if (l.slot >= 0) {
+            if ((int)laser_tracks.size() <= l.slot) laser_tracks.resize(l.slot + 1, LaserTrack{0, 0, 0, 0});
+            LaserTrack &tr = laser_tracks[l.slot];
+            if (l.motion_observed) {
+                if (tr.call + 1 == calls && std::fabs(l.angle_delta - tr.dang) < 0.002f &&
+                    std::fabs(l.origin_delta_x - tr.dox) < 0.05f && std::fabs(l.origin_delta_y - tr.doy) < 0.05f) {
+                    dang = clipf(l.angle_delta, -0.05f, 0.05f);
+                    dox = clipf(l.origin_delta_x, -8, 8);
+                    doy = clipf(l.origin_delta_y, -8, 8);
+                }
+                tr = {l.angle_delta, l.origin_delta_x, l.origin_delta_y, calls};
+            } else {
+                tr.call = 0;
+            }
+        }
         int on = 0, off = OBS_HORIZON + 1;
         if (l.state == 0) on = std::max(0, std::min(l.hitbox_start_time, l.start_time) - l.timer);
         else if (l.state == 2) off = l.hitbox_end_delay - l.timer;
         else if (l.state != 1) continue;
         if (on > OBS_HORIZON || off <= 0) continue;
-        beams.push_back({l.origin_x, l.origin_y, std::cos(l.angle), std::sin(l.angle), l.start_offset, l.end_offset,
+        beams.push_back({l.origin_x, l.origin_y, l.angle, dang, dox, doy, l.start_offset, l.end_offset,
                          l.start_length, l.state == 2 ? 0.0f : l.speed, l.width / 4, on, off});
+    }
+    // Each beam's origin and direction frame by frame.
+    struct BeamAt { float ox, oy, c, s; };
+    std::vector<BeamAt> beam_at(beams.size() * (OBS_HORIZON + 1));
+    for (size_t k = 0; k < beams.size(); k++) {
+        const Beam &b = beams[k];
+        for (int t = 0; t <= OBS_HORIZON; t++) {
+            const float a = b.angle + t * b.dang;
+            beam_at[k * (OBS_HORIZON + 1) + t] = {b.ox + t * b.dox, b.oy + t * b.doy, std::cos(a), std::sin(a)};
+        }
     }
     const th08::Player &pl = th08::g_Player;
     const float x0 = th08::g_GameManager.playerMovementTopLeftPos.x, y0 = th08::g_GameManager.playerMovementTopLeftPos.y;
@@ -412,10 +445,12 @@ float build_observation(th08::headless::Session &session, const th08::headless::
                 const float *q = &traj[2 * (m * OBS_HORIZON + t - 1)];
                 g = std::min(g, std::max(std::fabs(q[0] - ox) - movers[m].ex, std::fabs(q[1] - oy) - movers[m].ey));
             }
-            for (const auto &b : beams) {
+            for (size_t k = 0; k < beams.size(); k++) {
+                const Beam &b = beams[k];
                 if (t < b.on || t >= b.off) continue;
-                const float rx = qx - b.ox, ry = qy - b.oy;
-                const float u = rx * b.c + ry * b.s, v = -rx * b.s + ry * b.c;
+                const BeamAt &w = beam_at[k * (OBS_HORIZON + 1) + t];
+                const float rx = qx - w.ox, ry = qy - w.oy;
+                const float u = rx * w.c + ry * w.s, v = -rx * w.s + ry * w.c;
                 const float end = b.end + t * b.speed;
                 const float start = std::max(0.0f, std::max(b.start, end - b.length));
                 const float mid = (start + end) / 2, half = (end - start) / 2 * (start > 0 ? 0.7f : 1.0f);
@@ -455,10 +490,12 @@ float build_observation(th08::headless::Session &session, const th08::headless::
             const float *q = &traj[2 * (m * OBS_HORIZON + t - 1)];
             if (std::fabs(q[0] - ox) < movers[m].ex && std::fabs(q[1] - oy) < movers[m].ey) return true;
         }
-        for (const auto &b : beams) {
+        for (size_t k = 0; k < beams.size(); k++) {
+            const Beam &b = beams[k];
             if (t < b.on || t >= b.off) continue;
-            const float rx = qx - b.ox, ry = qy - b.oy;
-            const float u = rx * b.c + ry * b.s, v = -rx * b.s + ry * b.c;
+            const BeamAt &w = beam_at[k * (OBS_HORIZON + 1) + t];
+            const float rx = qx - w.ox, ry = qy - w.oy;
+            const float u = rx * w.c + ry * w.s, v = -rx * w.s + ry * w.c;
             const float end = b.end + t * b.speed;
             const float start = std::max(0.0f, std::max(b.start, end - b.length));
             const float mid = (start + end) / 2, half = (end - start) / 2 * (start > 0 ? 0.7f : 1.0f);

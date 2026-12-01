@@ -7,7 +7,7 @@ a temperature.
 
 Usage: scripts/stage_eval.py <policy.bin> --stage N [--seeds A-B] [--jobs N]
          [--greedy | --temperature T] [--decision-frames N] [--difficulty N]
-         [--member STAGE=FILE[,FILE...]]
+         [--member STAGE=FILE[,FILE...]] [--binary TH08_PLAY]
 """
 import argparse
 import json
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def run(seed, args, work):
-    cmd = [str(ROOT / "build/rel/th08_play"), str(ROOT / "_reference/game/th08/th08.dat"), str(Path(args.policy).resolve()),
+    cmd = [str(Path(args.binary).resolve()), str(ROOT / "_reference/game/th08/th08.dat"), str(Path(args.policy).resolve()),
            "--seed", str(seed), "--stage", str(args.stage), "--difficulty", str(args.difficulty), "--every", "100000000",
            "--decision-frames", str(args.decision_frames), "--max-frames", str(args.max_frames)]
     if args.stage > 0:
@@ -61,6 +61,7 @@ def main():
                     help="with --shield: then also actions passing closer than this many px within 8 frames")
     ap.add_argument("--difficulty", type=int, default=0)
     ap.add_argument("--max-frames", type=int, default=50000)
+    ap.add_argument("--binary", default=str(ROOT / "build/rel/th08_play"), help="th08_play build to run (A/B tests)")
     ap.add_argument("--member", action="append", default=[],
                     help="STAGE=FILE[,FILE...]: play STAGE with this policy or ensemble (th08_play --member)")
     args = ap.parse_args()
@@ -72,7 +73,8 @@ def main():
     frames = [r["frames"] for r in results]
     print(json.dumps({"policy": args.policy, "stage": args.stage, "play": "greedy" if args.greedy else f"T={args.temperature}",
                       "episodes": len(results), "clears": sum(r["result"] == "CLEAR" for r in results),
-                      "mean_frames": round(sum(frames) / len(frames)), "frames": frames}))
+                      "mean_frames": round(sum(frames) / len(frames)), "frames": frames,
+                      "results": [r["result"][0] for r in results]}))
 
 
 if __name__ == "__main__":

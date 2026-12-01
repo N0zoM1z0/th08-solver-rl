@@ -1,0 +1,51 @@
+# E058: Final A on Lunatic, from the Normal member E055 it75,
+# observation version 15 (rotating lasers forecast), the full shield in training (contact 3,
+# anti-trap, 2 px margin; also in the update), learning rate 1e-4.
+[run]
+id = "E058-lunatic-final-a"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 3      # Lunatic
+shot = 2            # Scarlet Team
+start_stages = [6]  # Final A, practice mode
+stages = 1
+decision_frames = 1
+max_frames = 50000
+rewinds = 30
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+shield = 3           # rule out actions predicted to touch a hazard within 3 frames (also in the update)
+anti_trap = true     # then actions without escapes, if another has some
+shield_margin = 2.0  # then actions passing closer than 2 px within 8 frames, if another keeps that distance
+
+[train]
+workers = 8            # 8 workers x 7,680 steps = the usual 61,440-step batch; 7 cores stay for evaluation
+steps_per_worker = 7680
+total_steps = 10e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 58
+checkpoint_every = 25
+init_checkpoint = "runs/E055-normal-final-a-shield/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+contact = -0.1        # per decision heading into predicted contact (8 frames) with a clear alternative
+contact_frames = 8
+contact_clear_for = 16  # the alternative stays clear for 16 frames
+
+[ppo]
+lr = 1e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001

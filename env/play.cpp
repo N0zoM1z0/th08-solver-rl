@@ -249,6 +249,13 @@ int main(int argc, char **argv) {
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
+        if (trace_from >= 0 && frames >= trace_from && std::getenv("TH08_TRACE_LASERS")) {
+            for (const auto &l : session.lasers())
+                std::printf("L %6ld slot %d state %u timer %d angle %.4f d %+.4f origin (%.1f, %.1f) d (%+.2f, %+.2f) "
+                            "seen %d offsets %.1f-%.1f width %.1f\n", frames, l.slot, l.state, l.timer, l.angle,
+                            l.angle_delta, l.origin_x, l.origin_y, l.origin_delta_x, l.origin_delta_y,
+                            int(l.motion_observed), l.start_offset, l.end_offset, l.width);
+        }
         if (trace_from >= 0 && frames >= trace_from) {
             // Action probabilities (at the temperature in use) and the nearest bullets.
             static const char *dirs[N_DIRECTIONS] = {"-", "U", "D", "L", "R", "UL", "UR", "DL", "DR"};
@@ -383,8 +390,24 @@ int main(int argc, char **argv) {
                 }
                 for (const auto &l : session.lasers())
                     std::printf("  laser at (%+6.1f, %+6.1f) angle %.2f (%+.4f/frame) origin moving (%+.2f, %+.2f) "
-                                "width %.1f state %u\n", l.origin_x - s.x, l.origin_y - s.y, l.angle, l.angle_delta,
-                                l.origin_delta_x, l.origin_delta_y, l.width, l.state);
+                                "width %.1f state %u slot %d offsets %.1f-%.1f length %.1f speed %.2f timer %d\n",
+                                l.origin_x - s.x, l.origin_y - s.y, l.angle, l.angle_delta, l.origin_delta_x,
+                                l.origin_delta_y, l.width, l.state, l.slot, l.start_offset, l.end_offset,
+                                l.start_length, l.speed, l.timer);
+                // What the native collision test hit.
+                const auto hit = session.collision();
+                static const char *kinds[] = {"none", "bullet", "lethal region", "laser"};
+                std::printf("  hit by %s (frame %llu): hazard [%.1f, %.1f]-[%.1f, %.1f] player [%.1f, %.1f]-[%.1f, %.1f]",
+                            kinds[int(hit.kind)], (unsigned long long)hit.frame, hit.hazard.left, hit.hazard.top,
+                            hit.hazard.right, hit.hazard.bottom, hit.player.left, hit.player.top, hit.player.right,
+                            hit.player.bottom);
+                if (hit.kind == th08::headless::CollisionKind::Bullet) std::printf(" bullet slot %d", hit.bullet_slot);
+                if (hit.kind == th08::headless::CollisionKind::Laser)
+                    std::printf(" laser slot %d call %d centre (%.1f, %.1f) size %.1f x %.1f origin (%+.1f, %+.1f) "
+                                "angle %.3f", hit.laser_slot, hit.laser_hitbox_call, hit.laser_center_x,
+                                hit.laser_center_y, hit.laser_full_width, hit.laser_full_height,
+                                hit.laser_origin_x - s.x, hit.laser_origin_y - s.y, hit.laser_angle);
+                std::printf("\n");
             }
             if (std::strcmp(end, "MISS") == 0 && rewinds_left > 0 && !snaps.empty()) {
                 Snap wake = snaps.front();
