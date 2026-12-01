@@ -17,7 +17,7 @@ import torch
 from . import protocol as P
 from .model import ActorCritic
 from .pool import WorkerPool
-from .ppo import PPOConfig, RewardWeights, build_batch, ppo_update
+from .ppo import PPOConfig, RewardWeights, build_batch, contact_mask, ppo_update
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -162,6 +162,9 @@ def main():
                                                 / max(np.var(batch.returns), 1e-8)), 4),
                    "damage_per_kframe": round(1000 * damage / max(frames, 1), 2),
                    "danger_mean": round(float(np.mean(np.concatenate([s["danger"] for s in streams]))), 4)}
+            decisions = sum(int(np.sum(s["action"] >= 0)) for s in streams)
+            row["contact_rate"] = round(sum(int(contact_mask(s, rw.contact_frames).sum()) for s in streams
+                                            if len(s)) / max(decisions, 1), 5)
             row |= episode_stats(streams)
             row |= {k: round(v, 5) if isinstance(v, float) else v for k, v in stats.items()}
             if log is None:

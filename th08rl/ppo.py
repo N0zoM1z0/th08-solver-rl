@@ -24,6 +24,13 @@ class RewardWeights:
     # complete runs Stage 2 began with ~30-40 of 128 power while practice
     # mode, where the members trained, gives 112.
     power: float = 0.0
+    # Per decision whose action, held, would touch a hazard within
+    # contact_frames frames by the observation's clearance (protocol 9+)
+    # while another action stays clear for the whole horizon. Policies
+    # ignored the clearance away from the positions they trained at (E027:
+    # Final A, high on the screen).
+    contact: float = 0.0
+    contact_frames: int = 8
     clear_as_survival: bool = True  # the final clear is worth surviving forever: alive*frames/(1-gamma)
 
 
@@ -41,6 +48,18 @@ class Batch:
     advantages: np.ndarray
     returns: np.ndarray
     values: np.ndarray
+
+
+def contact_mask(recs, frames: int) -> np.ndarray:
+    """Decisions whose action, held, touches a hazard within `frames` frames
+    by the observation's clearance while another action stays clear for the
+    whole horizon."""
+    n = len(recs)
+    c = recs["obs"][:, P.OBS_DIM - P.N_ACTIONS * P.OBS_CLEARANCE_FEATURES:]
+    c = c.reshape(n, P.N_ACTIONS, P.OBS_CLEARANCE_FEATURES)[:, :, 2]
+    chosen = c[np.arange(n), np.clip(recs["action"], 0, P.N_ACTIONS - 1)]
+    imminent = chosen >= (P.OBS_HORIZON + 1 - frames) / P.OBS_HORIZON
+    return (recs["action"] >= 0) & imminent & (c.min(axis=1) == 0)
 
 
 def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, decision_frames: int) -> Batch:
@@ -74,6 +93,8 @@ def build_batch(streams, model, w: RewardWeights, gamma: float, lam: float, deci
         if w.power:
             p = recs["obs"][:, 4].astype(np.float64)
             r = r + w.power * np.maximum(p[1:] - p[:-1], 0) * (recs["outcome"][1:] != P.OUTCOME_ERROR)
+        if w.contact:
+            r = r + w.contact * contact_mask(recs, w.contact_frames)[:-1]
         delta = r + gamma * bootstrap * values[1:] - values[:-1]
         cont = (~nxt_done & is_dec[1:]).astype(np.float64)
         delta, cont = delta.tolist(), cont.tolist()

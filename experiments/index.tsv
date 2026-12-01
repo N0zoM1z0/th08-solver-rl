@@ -32,4 +32,5 @@ V006	scripts/route_eval.py, E024 bundles	2026-11-30	60 complete Easy runs, T 0.5
 E025	configs/e025_easy_chain123_clearance.toml	2026-11-30	E024 + observation v9 (per-action clearance), warm start E024 final	10.3M (stopped)	Stage 1 69-86%, Stage 2 30-65% (sampled); first chained Stage 1-3 clear
 E026	configs/e026_easy_chain123_lasers.toml	2026-11-30	E025 + v10 (lasers in clearance), a third of episodes practice Stage 3, warm start E025 it150	12.7M (stopped)	story runs: S1 ~90%, S2 ~65%, S3 ~67%; 40% clear Stages 1-3 (sampled)
 V007	scripts/route_eval.py, E026 it200 + E013/E015/E016	2026-11-30	60 complete Easy runs, T 0.5	-	S1 88%, S2 47%, S3 76%; 19/60 reach 4A (V006: 1); no complete run
-E027	configs/e027_easy_late_stages.toml	2026-11-30	Stages 4A, 5, Final A from practice, v10, one network, warm start E026 it200	25M	running
+E027	configs/e027_easy_late_stages.toml	2026-11-30	Stages 4A, 5, Final A from practice, v10, one network, warm start E026 it200	4.8M (stopped)	no clears; Final A misses at frame ~300 high on the screen, clearance ignored
+E028	configs/e028_easy_late_contact.toml	2026-12-01	E027 + penalty 0.1 for decisions into predicted contact (8 frames) with a clear alternative, warm start E027 it75	25M	running
