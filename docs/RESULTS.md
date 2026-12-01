@@ -14,7 +14,12 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-Complete runs (V007, 60 runs at T 0.5, E026 for Stages 1-3): none; 88%
+Complete runs (V008, 60 runs at T 0.5, per-stage members E026 / E030 /
+E032 / E033): none; Stage 1 87%, Stage 2 50%, Stage 3 46%, 4A 2 of 12,
+Stage 5 1 of 2; one run reached Final A. Practice-start members: 4A 11-13
+of 30, Stage 5 14 of 30, Final A none (best mean ~9,500 of ~27,700 frames).
+
+Previously (V007, 60 runs at T 0.5, E026 for Stages 1-3): none; 88%
 clear Stage 1, 47% of those clear Stage 2, 76% of those clear Stage 3, so
 19 of 60 runs reach Stage 4A, where the old members still fail (V006 with
 E024: 55%, 24%, 1 of 8; V005 with practice-trained members: 43%, 15%, 1 of
@@ -56,5 +61,8 @@ port and on the retail executable (`experiments/E006/replays/`).
 | power reward (5-40) and items in view | power at the Stage 1 clear stays ~30-40 | E019-E021 |
 | auxiliary imitation of human replays (coef 0.1, 0.01) | play collapses (Stage 1 pass ~40% -> 0-2%) | E022, E023 |
 | per-action clearance (each action held 24 frames, hazards moving linearly) | story runs: Stage 1 ~50% -> ~90%, Stage 2 ~20% -> ~65%, Stage 3 0 -> ~67% | E025, E026 |
+| contact penalty (decision into predicted contact with a clear alternative) | later stages: 4A ~8k -> ~15k frames, first Stage 5 clears | E028, E029 |
+| one stage per network for the later stages | 4A 0 -> 30-54%, Stage 5 5-20% -> 20-25% | E030, E031 |
+| turning bullets in the clearance (version 11) | Stage 5 20-25% -> ~33% | E032 |
 
 Experiment records: [experiments/index.tsv](../experiments/index.tsv).

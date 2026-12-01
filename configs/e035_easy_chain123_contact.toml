@@ -1,0 +1,51 @@
+# E035: E026 (Stages 1-3 as one story run plus a third practice Stage 3)
+# with observation version 11 (turning bullets in the clearance) and the
+# contact penalty (0.1, alternative clear for 16 frames) that lifted the
+# later stages. In V008 (60 complete runs, version 11) E026 passed Stage 1
+# 87%, Stage 2 50% and Stage 3 only 46% (V007 with version 10: 76%); Stages
+# 2 and 3 end 40 of the 60 runs. Warm start E026 iteration 200.
+[run]
+id = "E035-easy-chain123-contact"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [0, 0, 2]  # two thirds story runs from Stage 1, one third practice Stage 3
+stages = 3          # a story run ends at the Stage 3 clear, a practice episode at its clear
+decision_frames = 1
+max_frames = 80000
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 35
+checkpoint_every = 25
+init_checkpoint = "runs/E026-easy-chain123-lasers/checkpoints/it00200.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+contact = -0.1        # per decision heading into predicted contact (8 frames) with a clear alternative
+contact_frames = 8
+contact_clear_for = 16  # the alternative stays clear for 16 frames
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
