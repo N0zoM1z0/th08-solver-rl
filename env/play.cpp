@@ -57,6 +57,7 @@ int main(int argc, char **argv) {
     std::vector<Snap> snaps;
     bool snapshot_now = false;
     bool forecast_check = false;
+    int dumped_stage = -1;
     // Forecast check: per pool slot, the bullet's last state and how long it
     // has been followed; forecasts are due 8 frames after they were made.
     struct Seen { float x, y, vx, vy, ang, ds; int frame, since, measured; };
@@ -396,5 +397,12 @@ int main(int argc, char **argv) {
             return 0;
         }
         danger = build_observation(session, s, last, obs);
+        if (std::getenv("TH08_DUMP_SCALARS") && s.stage != dumped_stage && s.player_state == 0 && !s.dialogue_present) {
+            // Debug: the scalar observation entries at the first live frame of each stage.
+            dumped_stage = s.stage;
+            std::printf("scalars stage %d frame %d:", s.stage, frames);
+            for (int i = 0; i < OBS_SCALARS; i++) std::printf(" %.3f", obs[i]);
+            std::printf("\n");
+        }
     }
 }
