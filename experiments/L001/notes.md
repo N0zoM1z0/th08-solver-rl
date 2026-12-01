@@ -64,3 +64,46 @@ Selection seeds 20000-20059, T 0.5, full shield:
 | Mean frames | 16,753 | 23,224 | 25,030 | 25,820 | 26,332 |
 
 Baseline (E055 it75): 0/60, 14,133 mean frames.
+
+## E059: Lunatic 4A
+
+Config [e059_lunatic_stage4a.toml](../../configs/e059_lunatic_stage4a.toml):
+E056 it75 (Normal 4A) on Lunatic 4A practice, same setup as E058, 10M
+steps (163 iterations, ~28 min).
+
+| Checkpoint | it50 | it100 | it150 | final |
+| --- | --- | --- | --- | --- |
+| Clears | 36/60 | 36/60 | 29/60 | 34/60 |
+| Mean frames | 24,795 | 25,264 | 22,815 | 25,004 |
+
+Baseline (E056 it75): 44/60, 25,299 mean frames. Every checkpoint is
+worse than the Normal member it started from, so the Lunatic route keeps
+E056 it75 for 4A.
+
+## E061: Lunatic Stages 1-3
+
+Config [e061_lunatic_chain123.toml](../../configs/e061_lunatic_chain123.toml):
+E053 it75 (Normal Stages 1-3) on Lunatic, two thirds story runs from
+Stage 1 (three stages chained, 80,000 frames) and one third practice
+Stage 3, 3 rewinds, otherwise as E058; 10M steps (163 iterations, ~31 min).
+
+Stage 3 from the stage start, seeds 20000-20059:
+
+| Checkpoint | it50 | it100 | it150 | final |
+| --- | --- | --- | --- | --- |
+| Clears | 50/60 | 50/60 | 50/60 | 51/60 |
+| Mean frames | 17,074 | 16,725 | 16,988 | 17,326 |
+
+Baseline (E053 it75): 39/60, 14,868 mean frames. it100 on Stages 1 and 2
+(story run and practice): 59/60 and 59/60, as the Normal member. it100 is
+the Lunatic member for Stages 1-3 (`policies/lunatic/E061-it100.pt`);
+final is level with it on Stage 3 but was not checked on Stages 1-2.
+
+## Members
+
+[policies/members.toml](../../policies/members.toml), table `lunatic`:
+E061 it100 (Stages 1-3), E056 it75 (4A, Normal), E054 final (Stage 5,
+Normal), E058 it100 (Final A). Clears from the stage start on the
+selection seeds: 59, 59, 50, 44, 56, 23 of 60. Chosen on those seeds, so
+the numbers overstate a little; a held-out check (21000-21999) and a
+complete route evaluation (22000 on) are still to be done.

@@ -1,0 +1,34 @@
+# Route members per difficulty (Scarlet Team): training checkpoints
+# (actor and critic, PyTorch state dicts as th08rl.train saves them).
+# Export and play them with scripts/export_bundle.py DIFFICULTY.
+# Stage keys: "0" Stages 1-3 (the default policy), "3" Stage 4A,
+# "5" Stage 5, "6" Final A; a list is an ensemble (averaged logits).
+# All are evaluated with observation 15 and the full shield
+# (--shield 3 --anti-trap --shield-margin 2) at temperature 0.5.
+
+[easy]
+difficulty = 0
+result = "V028: 211 of 240 complete no-miss, no-bomb runs (87.9%)"
+[easy.members]
+"0" = "easy/E048-final.pt"
+"3" = ["easy/E039-it75.pt", "easy/E045-it50.pt", "easy/E045-it75.pt"]
+"5" = "easy/E049-it150.pt"
+"6" = "easy/E050-it75.pt"
+
+[normal]
+difficulty = 1
+result = "V027: 119 of 240 complete no-miss, no-bomb runs (49.6%)"
+[normal.members]
+"0" = "normal/E053-it75.pt"
+"3" = "normal/E056-it75.pt"
+"5" = "normal/E054-final.pt"
+"6" = "normal/E055-it75.pt"
+
+[lunatic]
+difficulty = 3
+result = "L001: no route evaluation yet; clears from the stage start on selection seeds 20000-20059: 59, 59, 50, 44, 56, 23 of 60"
+[lunatic.members]
+"0" = "lunatic/E061-it100.pt"
+"3" = "normal/E056-it75.pt"   # E059 (trained on Lunatic 4A) was worse: 36 vs 44 of 60
+"5" = "normal/E054-final.pt"  # not yet trained on Lunatic
+"6" = "lunatic/E058-it100.pt"

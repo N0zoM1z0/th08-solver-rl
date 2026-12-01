@@ -3,7 +3,8 @@
 Why this project learns a policy instead of searching one, how the approach
 of th075-solver carries over to TH08, and what is genuinely harder here.
 Written November 30, 2026, before any code; facts below were checked against
-the retail executable and the source reconstruction.
+the retail executable and the source reconstruction. What was actually
+built differs in places: see [What was built](#what-was-built) at the end.
 
 ## Two ways to play TH08
 
@@ -136,3 +137,31 @@ the retail host. Exported replays can still be checked on retail under Wine.
 Its Wine tooling for seed capture and retail replay playback can be reused
 for verification. Its traces could later serve as demonstrations. The deployed
 policy stays reactive: no lookahead at play time.
+
+## What was built
+
+As of December 1, 2026 (details in [HANDOFF.md](HANDOFF.md)):
+
+- **Simulator: the headless port (B)**, not the retail host; the retail
+  host verifies replays.
+- **Observation: object lists, not rasters.** The nearest 64 bullets, 8
+  lasers, 8 enemy bodies, 8 enemies with motion and 8 items, an 8x8 bullet
+  density grid, HUD scalars, the previous action, and per action a
+  clearance (each of the 18 actions held for 24 frames against hazards
+  moving as the screen shows: velocity, turning, laser rotation, the
+  one-frame input delay) and escapes (whether follow-up actions stay
+  clear). 800 values in all (protocol 15). The clearance is a short
+  extrapolation of visible motion, not knowledge of the future: a change
+  that has not started (a laser that begins rotating when it fires) is not
+  in it.
+- **Network: an MLP** (2 x 256, separate actor and critic) evaluated in the
+  worker; no CNN, no recurrence, no privileged critic.
+- **Members per stage group and difficulty**: Stages 1-3, 4A, Stage 5 and
+  Final A, trained from practice starts (Stages 1-3 mostly from story
+  runs) with rewinds to snapshots before misses.
+- **The shield**: a hand-written rule on the policy's logits that rules out
+  actions the clearance predicts to touch a hazard within 3 frames, then
+  actions without escapes, then actions passing within 2 px, each only when
+  another action avoids it. It is applied in evaluation and, for the newer
+  members, in training as well (workers and the PPO update). With it Easy
+  completes 87.9% of runs (V028), without it 12.1% (V020).

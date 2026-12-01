@@ -54,8 +54,11 @@
 // Appended in version 9: per action, the hitbox clearance if the action were
 // held for OBS_HORIZON frames with bullets and enemies moving on linearly
 // (version 10: and lasers, with their growth and activation times;
-// version 11: bullets keep turning and changing speed as over the last frame)
-// (policies walked into single slow bullets at Stage 1's boss with p ~1).
+// version 11: bullets keep turning and changing speed as over the last frame;
+// version 13: the first frame moves by the previous action, inputs act one
+// frame late; version 15: lasers keep rotating and their origins moving as
+// over the last two frames) (policies walked into single slow bullets at
+// Stage 1's boss with p ~1).
 #define OBS_HORIZON 24
 #define OBS_CLEARANCE_FEATURES 3
 #define OBS_CLEARANCE_OFFSET (OBS_SCALARS + OBS_BULLETS * OBS_BULLET_FEATURES + OBS_GRID * OBS_GRID + \

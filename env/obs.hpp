@@ -2,7 +2,9 @@
 //
 // The observation holds what a player sees: the player, bullets, lasers and
 // enemy bodies with their true hitboxes, and HUD values. It never reads script
-// state (ECL contexts, timelines, RNG) or the session's forecasts.
+// state (ECL contexts, timelines, RNG) or the session's forecasts. Motion is
+// what the screen shows: velocities, and the change of each bullet and laser
+// over the last frame(s); the per-action clearance extrapolates it.
 #pragma once
 #include "modern/headless/session.hpp"
 #include "protocol.hpp"

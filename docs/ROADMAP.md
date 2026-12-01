@@ -1,26 +1,31 @@
 # Roadmap
 
-Agreed with the owner on November 30, 2026. Design rationale:
-[DESIGN.md](DESIGN.md).
+Agreed with the owner on November 30, 2026, updated December 1, 2026.
+Design rationale: [DESIGN.md](DESIGN.md); current numbers:
+[RESULTS.md](RESULTS.md).
 
 ## Decisions
 
 | Topic | Decision |
 | --- | --- |
-| Simulator | headless Linux port of the reconstruction (`third_party/th08`); first decision, the retail PE host, kept in `retail_host/` |
+| Simulator | headless Linux port of the reconstruction (`third_party/th08`); the first choice, the retail PE host, is kept in `retail_host/` and verifies replays |
 | Shot | Scarlet Team (Sakuya/Remilia) |
-| First difficulty | Easy, then upward |
-| Objective | survival first; score ignored for now |
+| Route | Stage 1, 2, 3, 4A, 5, Final A |
+| Difficulty order | Easy, then Normal, then Lunatic (owner, December 1); Hard not yet |
+| Objective | survival first (no miss, no bomb); score ignored for now |
+| Shield | accepted by the owner (December 1) as a general rule on screen-visible hazards; guard against overfitting it: choose its parameters on other seeds than the evaluation's and check them across stages and difficulties |
 | Compute | at most 16 CPU cores; never exhaust host memory |
 
 ## Steps
 
-| Step | Status | Decides |
-| --- | --- | --- |
-| 1. Retail host boots `th08.exe` to the title screen and into a stage | done (retail_host/) | |
-| 2. Retail host plays the replay corpus with matching stage-end scores | 80/108; replaced by the headless port (owner, November 30) | simulator: headless port |
-| 3. Headless throughput per core | ~30,000-50,000 frames/s at Stage 1 | observation and network budget |
-| 4. Environment: Easy, Scarlet Team, Stage 1, survival reward, PPO end to end | pipeline done; first stage-start clears in E005 (0.4%), E006 running | the pipeline works |
-| 5. Easy complete runs (Stages 1 to Final) without a miss | | the method scales across stages |
-| 6. Normal, Hard, Lunatic | | |
-| 7. Retail replay check under Wine | | host results transfer to the real game |
+| Step | Status |
+| --- | --- |
+| 1. Retail host boots `th08.exe` into a stage | done (`retail_host/`) |
+| 2. Retail host plays the replay corpus | 80/108; replaced by the headless port as the simulator (owner, November 30) |
+| 3. Headless throughput | ~30,000-50,000 frames/s per core at Stage 1; ~8,000 decisions/s on 8 workers with the full observation |
+| 4. PPO end to end on Easy Stage 1 | done (E005-E006) |
+| 5. Easy complete runs without a miss | done: 87.9% with the shield (V028), 12.1% without (V020) |
+| 6. Normal | 49.6% with the shield (V027); Final A is the barrier |
+| 7. Lunatic | in progress: members trained for Final A (E058) and Stages 1-3 (E061); no complete-route evaluation yet |
+| 8. Hard, other teams | not started |
+| 9. Replay check on the real game | native retail host: every sampled complete run except a few known host desyncs plays back identically; Wine playback not done |

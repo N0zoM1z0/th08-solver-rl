@@ -84,3 +84,7 @@ V025	Normal members, observation v14, shield 3 + anti-trap	2026-12-01	240 new co
 V026	Easy members, observation v14, shield 3 + anti-trap	2026-12-01	240 new complete Easy runs, T 0.5	-	196 complete (81.7%); Stages 1-5 all 240/240, Final A 82%
 V027	Normal members, v14, shield 3 + anti-trap + 2 px margin	2026-12-01	240 new complete Normal runs, T 0.5	-	119 complete (49.6%); Final A 59%
 V028	Easy members, v14, shield 3 + anti-trap + 2 px margin	2026-12-01	240 new complete Easy runs, T 0.5	-	211 complete (87.9%); Stages 1-5 all 240/240, Final A 88%
+L001	-	2026-12-01	Normal members on Lunatic from each stage start, selection seeds 20000-20059; observation v15 (rotating lasers)	-	baseline 59, 59, 39, 44, 56, 0 of 60; Final A ends in card 134 (rotating lasers); v15 changed no Easy/Normal episode
+E058	configs/e058_lunatic_final_a.toml	2026-12-01	E055 it75 on Lunatic Final A, v15, full shield in training	10M	it100 23/60 from the stage start (baseline 0/60)
+E059	configs/e059_lunatic_stage4a.toml	2026-12-01	E056 it75 on Lunatic 4A, v15, full shield in training	10M	best 36/60, below the Normal member's 44/60: not used
+E061	configs/e061_lunatic_chain123.toml	2026-12-01	E053 it75 on Lunatic Stages 1-3 (story runs + practice Stage 3), v15, full shield in training	10M	it100 Stage 3 50/60 (baseline 39/60), Stages 1-2 59/60 each (unchanged)
