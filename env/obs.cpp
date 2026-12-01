@@ -75,8 +75,13 @@ float build_observation(th08::headless::Session &session, const th08::headless::
     const auto *globals = th08::g_GameManager.globals;
     o[0] = (px - kFieldW / 2) / (kFieldW / 2);
     o[1] = (py - kFieldH / 2) / (kFieldH / 2);
-    o[2] = state.lives / 8.0f;
-    o[3] = globals ? globals->bombsRemaining / 8.0f : 0;
+    // Lives and bombs (version 12: fixed). No action bombs and an episode ends
+    // at its first miss, so they carry nothing for the policy, but they
+    // differ between practice mode (8 lives, 3 bombs: where the 4A, Stage 5
+    // and Final A members train) and story runs (5-7 lives, 4-6 bombs by
+    // then). They stay at the practice-mode values.
+    o[2] = 1.0f;
+    o[3] = 3 / 8.0f;
     o[4] = globals ? globals->playerPower / 128.0f : 0;
     if (state.player_state >= 0 && state.player_state < 4) o[5 + state.player_state] = 1;
     o[9] = state.youkai ? 1 : 0;

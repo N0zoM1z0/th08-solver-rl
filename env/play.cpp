@@ -138,9 +138,10 @@ int main(int argc, char **argv) {
         std::printf("%6d %-8s danger %.2f bullet_gap %.0f body_gap %.0f bodies %zu ", frames, what, danger, bullet_gap,
                     body_gap, session.lethal_regions().size());
         std::printf("power %.0f stage %d pos (%5.1f, %5.1f) state %d bullets %4d spell %d (%s) boss %s life %d/%d"
-                    " dialogue %d score %u\n",
+                    " dialogue %d score %u lives %.0f bombs %.0f\n",
                     th08::g_GameManager.globals ? th08::g_GameManager.globals->playerPower : 0.0f, s.stage, s.x, s.y, s.player_state, s.bullets, s.spell, s.spell_active ? "on" : "off",
-                    b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score);
+                    b ? "yes" : "no", b ? b->life : 0, b ? b->maxLife : 0, s.dialogue_present, s.score, s.lives,
+                    th08::g_GameManager.globals ? float(th08::g_GameManager.globals->bombsRemaining) : 0.0f);
     };
     for (;;) {
         if (rewinds_left > 0 && (frames % 240 == 0 || snapshot_now)) {

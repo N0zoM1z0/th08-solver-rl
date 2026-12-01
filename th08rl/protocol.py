@@ -6,7 +6,7 @@ import struct
 import numpy as np
 
 PROTO_MAGIC = 0x52383054
-PROTO_VERSION = 11
+PROTO_VERSION = 12  # 12: lives and bombs entries fixed (env/obs.cpp)
 
 N_DIRECTIONS = 9
 N_ACTIONS = 18

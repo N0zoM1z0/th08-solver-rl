@@ -50,3 +50,5 @@ V010	scripts/route_eval.py, E035 it150 + E030 it75 + E032 it100 + E038 it150	202
 E039	configs/e039_easy_stage4a_rewinds.toml	2026-12-01	Stage 4A alone with 30 rewinds and resume snapshots, v11, warm start E030 it75	7.7M (stopped)	it75 19/30 at T 0.5 (E030 it75: 11/30)
 E040	configs/e040_easy_final_a_more.toml	2026-12-01	E038 continued (Final A alone) from it150	7.2M (stopped)	it75 5/60 from the stage start at T 0.5
 V011	scripts/route_eval.py, E035 it150 + E039 it75 + E032 it100 + E040 it75	2026-12-01	180 complete Easy runs, T 0.5	-	first complete clear (seed 2116, no miss, no bomb; verified on retail th08.exe); S1 88%, S2 78%, S3 78%, 4A 41%, S5 35%, FA 1/14
+V012	scripts/route_eval.py, V011 members, observation v12	2026-12-01	180 complete Easy runs, T 0.5	-	1 complete; 4A 41% -> 51%, Stage 2 78% -> 72%
+E041	configs/e041_easy_chain123_v12.toml	2026-12-01	E035 fine-tuned with observation v12, warm start E035 it150	8M	running
