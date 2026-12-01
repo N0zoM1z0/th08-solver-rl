@@ -248,13 +248,14 @@ float build_observation(th08::headless::Session &session, const th08::headless::
     // smallest hitbox gap within 8 frames and within the horizon, and how
     // soon the first contact comes.
     //
-    // Bullets keep turning and changing speed as they did over the last
-    // frame (version 11; Stage 5's spell 108 curves its bullets, and a
-    // straight-line forecast flipped between clear and contact frame to
-    // frame). A bullet's previous position and velocity are kept per pool
-    // slot from the previous call; they count only if the bullet moved on
-    // from there by its velocity (the same bullet, one frame later).
-    struct Track { float x, y, vx, vy; std::uint64_t call; };
+    // Bullets that turned and changed speed the same way over the last two
+    // frames keep doing so (version 11; Stage 5's spell 108 curves its
+    // bullets, and a straight-line forecast flipped between clear and
+    // contact frame to frame). A bullet's previous position, velocity and
+    // change are kept per pool slot from the previous call; they count only
+    // if the bullet moved on from there by its velocity (the same bullet,
+    // one frame later).
+    struct Track { float x, y, vx, vy, ang, ds; std::uint64_t call, measured; };
     static std::vector<Track> tracks;
     static std::uint64_t calls = 0;
     calls++;
@@ -264,19 +265,27 @@ float build_observation(th08::headless::Session &session, const th08::headless::
     for (const auto &b : bullets) {
         float c = 1, sn = 0, ds = 0;
         if (b.slot >= 0) {
-            if ((int)tracks.size() <= b.slot) tracks.resize(b.slot + 1, Track{0, 0, 0, 0, 0});
+            if ((int)tracks.size() <= b.slot) tracks.resize(b.slot + 1, Track{0, 0, 0, 0, 0, 0, 0, 0});
             Track &tr = tracks[b.slot];
+            float ang = 0, dsp = 0;
+            std::uint64_t measured = 0;
             if (tr.call + 1 == calls && std::fabs(b.x - tr.x - b.vx) < 1.5f && std::fabs(b.y - tr.y - b.vy) < 1.5f) {
                 const float s0 = std::hypot(tr.vx, tr.vy), s1 = std::hypot(b.vx, b.vy);
                 if (s0 > 0.05f && s1 > 0.05f) {
-                    const float ang = clipf(std::atan2(tr.vx * b.vy - tr.vy * b.vx, tr.vx * b.vx + tr.vy * b.vy),
-                                            -0.15f, 0.15f);
-                    c = std::cos(ang);
-                    sn = std::sin(ang);
-                    ds = clipf(s1 - s0, -0.2f, 0.2f);
+                    ang = std::atan2(tr.vx * b.vy - tr.vy * b.vx, tr.vx * b.vx + tr.vy * b.vy);
+                    dsp = s1 - s0;
+                    measured = calls;
+                    // Only a steady change (the same over the last two frames)
+                    // is carried on: one-off turns are followed by straight flight.
+                    if (tr.measured + 1 == calls && std::fabs(ang - tr.ang) < 0.02f && std::fabs(dsp - tr.ds) < 0.05f) {
+                        const float a = clipf(ang, -0.15f, 0.15f);
+                        c = std::cos(a);
+                        sn = std::sin(a);
+                        ds = clipf(dsp, -0.2f, 0.2f);
+                    }
                 }
             }
-            tr = {b.x, b.y, b.vx, b.vy, calls};
+            tr = {b.x, b.y, b.vx, b.vy, ang, dsp, calls, measured};
         }
         if (b.state < 1 || b.state > 4) continue;
         const float dx = b.x - px, dy = b.y - py;

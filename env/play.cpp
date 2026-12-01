@@ -9,6 +9,8 @@
 //          [--probe-damage N]    at the first boss frame, measure the boss life fixed inputs take in N frames
 //          [--temperature T]     with --sample: sample from softmax(logits / T)
 //          [--trace FRAME]       from FRAME on, print every decision: action probabilities and nearest bullets
+//          [--forecast-check]    at the end, the error of bullet positions forecast 8 frames ahead by a
+//                                straight line and by the clearance's turning model (obs.cpp)
 #include "obs.hpp"
 #include "policy.hpp"
 #include "protocol.hpp"
@@ -47,10 +49,20 @@ int main(int argc, char **argv) {
     std::string replay_out;
     std::vector<std::pair<int, std::string>> member_files;
     int probe_damage = 0, trace_from = -1;
+    bool forecast_check = false;
+    // Forecast check: per pool slot, the bullet's last state and how long it
+    // has been followed; forecasts are due 8 frames after they were made.
+    struct Seen { float x, y, vx, vy, ang, ds; int frame, since, measured; };
+    struct Due { int slot, frame, since; float lx, ly, tx, ty; bool turning; };
+    std::vector<Seen> seen;
+    std::vector<Due> due;
+    double err_lin = 0, err_turn = 0, err_lin_t = 0, err_turn_t = 0;
+    long n_err = 0, n_err_t = 0;
     double temperature = 1.0;
     for (int i = 3; i < argc; i++) {
         std::string k = argv[i];
         if (k == "--sample") { sample = true; continue; }
+        if (k == "--forecast-check") { forecast_check = true; continue; }
         if (k == "--practice") { cfg.story = false; continue; }
         if (k == "--probe-damage" && i + 1 < argc) { probe_damage = std::atoi(argv[++i]); continue; }
         if (k == "--temperature" && i + 1 < argc) { temperature = std::atof(argv[++i]); continue; }
@@ -223,6 +235,55 @@ int main(int argc, char **argv) {
             int prev = s.player_state;
             s = session.step(frame_input(a, s, std::uint32_t(frames)));
             frames++;
+            if (forecast_check) {
+                constexpr int H = 8;
+                for (const auto &b : session.bullets()) {
+                    if (b.slot < 0) continue;
+                    if ((int)seen.size() <= b.slot) seen.resize(b.slot + 1, Seen{0, 0, 0, 0, 0, 0, -10, -10, -10});
+                    Seen &sv = seen[b.slot];
+                    const bool cont = sv.frame == frames - 1 && std::fabs(b.x - sv.x - b.vx) < 1.5f &&
+                                      std::fabs(b.y - sv.y - b.vy) < 1.5f;
+                    float c = 1, sn = 0, ds = 0, ang = 0, dsp = 0;
+                    int measured = -10;
+                    if (cont) {
+                        const float s0 = std::hypot(sv.vx, sv.vy), s1 = std::hypot(b.vx, b.vy);
+                        if (s0 > 0.05f && s1 > 0.05f) {
+                            ang = std::atan2(sv.vx * b.vy - sv.vy * b.vx, sv.vx * b.vx + sv.vy * b.vy);
+                            dsp = s1 - s0;
+                            measured = frames;
+                            if (sv.measured == frames - 1 && std::fabs(ang - sv.ang) < 0.02f &&
+                                std::fabs(dsp - sv.ds) < 0.05f) {
+                                const float a = std::max(-0.15f, std::min(0.15f, ang));
+                                c = std::cos(a), sn = std::sin(a);
+                                ds = std::max(-0.2f, std::min(0.2f, dsp));
+                            }
+                        }
+                    }
+                    const int since = cont ? sv.since : frames;
+                    sv = {b.x, b.y, b.vx, b.vy, ang, dsp, frames, since, measured};
+                    if (b.state != 1) continue;
+                    float x = b.x, y = b.y, vx = b.vx, vy = b.vy, sp = std::hypot(vx, vy);
+                    for (int t = 0; t < H; t++) {
+                        const float rx = vx * c - vy * sn, ry = vx * sn + vy * c, now = std::hypot(rx, ry);
+                        sp = std::max(0.0f, sp + ds);
+                        vx = now > 1e-6f ? rx * sp / now : 0;
+                        vy = now > 1e-6f ? ry * sp / now : 0;
+                        x += vx, y += vy;
+                    }
+                    due.push_back({b.slot, frames + H, since, b.x + H * b.vx, b.y + H * b.vy, x, y,
+                                   std::fabs(sn) > 0.005f || std::fabs(ds) > 0.005f});
+                }
+                std::vector<Due> keep;
+                for (const auto &d : due) {
+                    if (d.frame > frames) { keep.push_back(d); continue; }
+                    const Seen &sv = seen[d.slot];
+                    if (sv.frame != frames || sv.since != d.since) continue;  // gone or another bullet
+                    const double el = std::hypot(sv.x - d.lx, sv.y - d.ly), et = std::hypot(sv.x - d.tx, sv.y - d.ty);
+                    err_lin += el, err_turn += et, n_err++;
+                    if (d.turning) err_lin_t += el, err_turn_t += et, n_err_t++;
+                }
+                due.swap(keep);
+            }
             if (frames % every == 0) log("");
             if (s.player_state == 2 && prev != 2) end = "MISS";
             if (s.stage_complete && !was_complete) {
@@ -254,6 +315,11 @@ int main(int argc, char **argv) {
             }
             std::printf("actions: %ld decisions, %.1f%% focused, %.1f%% no movement\n", decisions,
                         100.0 * focused / decisions, 100.0 * still / decisions);
+            if (forecast_check)
+                std::printf("forecast 8 frames: %ld bullets, mean error straight %.2f px, turning %.2f px; "
+                            "%ld changing velocity: straight %.2f px, turning %.2f px\n",
+                            n_err, err_lin / std::max(n_err, 1L), err_turn / std::max(n_err, 1L), n_err_t,
+                            err_lin_t / std::max(n_err_t, 1L), err_turn_t / std::max(n_err_t, 1L));
             if (!replay_out.empty() && std::strcmp(end, "CLEAR") == 0) {
                 // SaveReplay frees and mutates the recorder: run it in a child.
                 pid_t pid = fork();
