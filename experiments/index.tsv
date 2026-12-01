@@ -54,3 +54,4 @@ V012	scripts/route_eval.py, V011 members, observation v12	2026-12-01	180 complet
 E041	configs/e041_easy_chain123_v12.toml	2026-12-01	E035 fine-tuned with observation v12, warm start E035 it150	8M (done)	~50% of story runs clear Stages 1-3 (sampled)
 E042	configs/e042_easy_stage5_rewinds.toml	2026-12-01	Stage 5 alone with 30 rewinds and resume snapshots, v12, warm start E032 it100	7.5M (stopped)	it50 29/60 at T 0.5 (E032 it100: 24/60)
 V013	scripts/route_eval.py, E041 final + E039 it75 + E042 it50 + E040 it75	2026-12-01	180 complete Easy runs, T 0.5, v12	-	3 complete (1.7%, verified on retail); S1 96%, S2 73%, S3 81%, 4A 48%, S5 53%, FA 3/26
+E043	configs/e043_easy_chain123_rewinds.toml	2026-12-01	E041 with 30 rewinds and resume snapshots, warm start E041 final	25M	running

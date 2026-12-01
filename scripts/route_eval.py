@@ -2,7 +2,7 @@
 """Complete-run evaluation of a policy or a per-stage bundle with th08_play.
 
 Each run is a story run from Stage 1 with its own game seed, played to the
-first miss or the sixth stage clear (Final A or B). Reports how far the runs
+first miss or the sixth stage clear (Final A or B), or --stages clears. Reports how far the runs
 got: the stage of the miss and the clears.
 
 Usage: scripts/route_eval.py <default-policy.bin> [--member STAGE=FILE ...]
@@ -22,7 +22,7 @@ STAGES = {0: "Stage 1", 1: "Stage 2", 2: "Stage 3", 3: "Stage 4A", 4: "Stage 4B"
 
 def run(seed, args, work):
     cmd = [str(ROOT / "build/rel/th08_play"), str(ROOT / "_reference/game/th08/th08.dat"), str(Path(args.policy).resolve()),
-           "--seed", str(seed), "--stage", "0", "--stages", "6", "--difficulty", str(args.difficulty),
+           "--seed", str(seed), "--stage", "0", "--stages", str(args.stages), "--difficulty", str(args.difficulty),
            "--max-frames", "400000", "--every", "100000000", "--decision-frames", str(args.decision_frames)]
     if not args.greedy:
         cmd += ["--sample", "--temperature", str(args.temperature)]
@@ -52,6 +52,7 @@ def main():
     ap.add_argument("--greedy", action="store_true")
     ap.add_argument("--temperature", type=float, default=1.0, help="sampling temperature (without --greedy)")
     ap.add_argument("--decision-frames", type=int, default=1)
+    ap.add_argument("--stages", type=int, default=6, help="stage clears that end a run (6: the whole route)")
     ap.add_argument("--out")
     args = ap.parse_args()
     a, b = (int(x) for x in args.seeds.split("-"))
