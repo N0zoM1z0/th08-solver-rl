@@ -14,9 +14,11 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
-Complete runs (V009, 60 runs at T 0.5, per-stage members E035 / E030 /
-E032 / E033): none; Stage 1 85%, Stage 2 82%, Stage 3 71%, 4A 37%, Stage 5
-6 of 11; 6 runs reached Final A and missed there. (V008 with E026 for
+Complete runs (V010, 120 runs at T 0.5, per-stage members E035 / E030 /
+E032 / E038): none; Stage 1 88%, Stage 2 80%, Stage 3 75%, 4A 40%, Stage 5
+52%, Final A 0 of 13; 13 runs reached Final A. From its stage start Final
+A's member clears 2 of 30. (V009, 60 runs with E033 for Final A: 6 reached
+it.) (V008 with E026 for
 Stages 1-3: 87%, 50%, 46%, 4A 2 of 12, one run reached Final A.) Practice-start members: 4A 11-13
 of 30, Stage 5 14 of 30, Final A none (best mean ~9,500 of ~27,700 frames).
 
@@ -65,5 +67,6 @@ port and on the retail executable (`experiments/E006/replays/`).
 | contact penalty (decision into predicted contact with a clear alternative) | later stages: 4A ~8k -> ~15k frames, first Stage 5 clears | E028, E029 |
 | one stage per network for the later stages | 4A 0 -> 30-54%, Stage 5 5-20% -> 20-25% | E030, E031 |
 | turning bullets in the clearance (version 11) | Stage 5 20-25% -> ~33% | E032 |
+| 30 rewinds per episode, resume points kept as snapshots | Final A: chains reach and pass the last card; first clears from the stage start (2/30) | E037, E038 |
 
 Experiment records: [experiments/index.tsv](../experiments/index.tsv).

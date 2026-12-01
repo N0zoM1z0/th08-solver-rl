@@ -45,4 +45,6 @@ E035	configs/e035_easy_chain123_contact.toml	2026-12-01	E026 + v11 + contact pen
 V009	scripts/route_eval.py, E035 it150 + E030 it75 + E032 it100 + E033 it75	2026-12-01	60 complete Easy runs, T 0.5, v11	-	S1 85%, S2 82%, S3 71%, 4A 37%, S5 6/11; 6 reach Final A; no complete run
 E036	configs/e036_easy_final_a_long.toml	2026-12-01	E033 continued (Final A alone, penalty 0.1) from it75	3.9M (stopped)	no clears; mean frames 5.7k-8.4k
 E037	configs/e037_easy_final_a_rewinds.toml	2026-12-01	E036 with 30 rewinds per episode (was 3), warm start E036 it50	9.6M (stopped)	fresh mean frames up to ~12.5k; chains reach the last card (spell 143); first rewound clear
-E038	configs/e038_easy_final_a_resume.toml	2026-12-01	E037 with each resume point kept as a snapshot, warm start E037 it150	25M	running
+E038	configs/e038_easy_final_a_resume.toml	2026-12-01	E037 with each resume point kept as a snapshot, warm start E037 it150	9.8M (stopped)	first clears from the stage start: it150 2/30 at T 0.5 (mean 15k frames)
+V010	scripts/route_eval.py, E035 it150 + E030 it75 + E032 it100 + E038 it150	2026-12-01	120 complete Easy runs, T 0.5	-	S1 88%, S2 80%, S3 75%, 4A 40%, S5 52%, FA 0/13; 13 reach Final A; no complete run
+E039	configs/e039_easy_stage4a_rewinds.toml	2026-12-01	Stage 4A alone with 30 rewinds and resume snapshots, v11, warm start E030 it75	25M	running
