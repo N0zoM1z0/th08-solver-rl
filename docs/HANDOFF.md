@@ -14,7 +14,7 @@ before score, at most 16 CPU cores.
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
-| Easy route | complete no-miss, no-bomb clears: V014 9 of 240 runs (3.75%); per stage 89% / 77% / 79% / 54% (4A) / 57% (Stage 5) / 22.5% (Final A); replays verified on retail `th08.exe` (7 of 9; 2 hit the retail host's known desync). See [RESULTS.md](RESULTS.md) |
+| Easy route | pure RL: 24 of 720 complete no-miss, no-bomb runs (3.3%, V014-V016); with the evaluation-only shield (`--shield 3`, a hand-written rule on the clearance): 57 of 240 (23.75%, V017). Replays verified on retail `th08.exe` (some hit the retail host's known desync). See [RESULTS.md](RESULTS.md) |
 
 ## Owner's conventions
 

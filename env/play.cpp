@@ -12,6 +12,8 @@
 //          [--trace FRAME]       from FRAME on, print every decision: action probabilities and nearest bullets
 //          [--rewinds N]         after a miss, continue from a snapshot ~720 frames earlier (as the worker
 //                                does in training), up to N times; each miss is logged
+//          [--shield K]          (evaluation only, not RL) before sampling, rule out actions whose clearance
+//                                predicts contact within K frames when another action has none within K
 //          [--forecast-check]    at the end, the error of bullet positions forecast 8 frames ahead by a
 //                                straight line and by the clearance's turning model (obs.cpp)
 #include "obs.hpp"
@@ -53,7 +55,8 @@ int main(int argc, char **argv) {
     bool sample = false;
     std::string replay_out;
     std::vector<std::pair<int, std::string>> member_files;
-    int probe_damage = 0, trace_from = -1, rewinds_left = 0;
+    int probe_damage = 0, trace_from = -1, rewinds_left = 0, shield = 0;
+    long shielded = 0;
     // Snapshots for --rewinds: forked copies blocked on a pipe, every 240 frames, the last 3.
     struct Snap { pid_t pid; int fd; };
     std::vector<Snap> snaps;
@@ -96,6 +99,7 @@ int main(int argc, char **argv) {
         else if (k == "--every") every = v;
         else if (k == "--trace") trace_from = v;
         else if (k == "--rewinds") rewinds_left = v;
+        else if (k == "--shield") shield = v;
         else return 2;
     }
     Policy policy;
@@ -236,6 +240,19 @@ int main(int argc, char **argv) {
         }
         if (temperature != 1.0)
             for (int i = 0; i < N_ACTIONS; i++) logits[i] = float(logits[i] / temperature);
+        if (shield > 0) {
+            // A safety rule on top of the policy (not learned): actions whose
+            // clearance predicts a first contact within `shield` frames are
+            // ruled out when some action has none that soon.
+            const float *c = obs + OBS_DIM - N_ACTIONS * OBS_CLEARANCE_FEATURES;
+            const float limit = float(OBS_HORIZON + 1 - shield) / OBS_HORIZON - 1e-4f;
+            bool any_safe = false, masked = false;
+            for (int i = 0; i < N_ACTIONS; i++) any_safe = any_safe || c[i * OBS_CLEARANCE_FEATURES + 2] < limit;
+            if (any_safe)
+                for (int i = 0; i < N_ACTIONS; i++)
+                    if (c[i * OBS_CLEARANCE_FEATURES + 2] >= limit) logits[i] = -1e9f, masked = true;
+            shielded += masked;
+        }
         rng = rng * 6364136223846793005ull + 1442695040888963407ull;
         float logp;
         int a = choose_action(logits, N_ACTIONS, double(rng >> 11) * (1.0 / 9007199254740992.0), !sample, &logp);
@@ -400,6 +417,7 @@ int main(int argc, char **argv) {
             snaps.clear();
             std::printf("actions: %ld decisions, %.1f%% focused, %.1f%% no movement\n", decisions,
                         100.0 * focused / decisions, 100.0 * still / decisions);
+            if (shield > 0) std::printf("shield: masked actions at %ld decisions\n", shielded);
             if (forecast_check)
                 std::printf("forecast 8 frames: %ld bullets, mean error straight %.2f px, turning %.2f px; "
                             "%ld changing velocity: straight %.2f px, turning %.2f px\n",

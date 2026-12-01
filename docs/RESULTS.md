@@ -14,6 +14,17 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
+**With a shield (V017):** the same policies plus a hand-written safety rule
+(`th08_play --shield 3`: rule out actions whose clearance predicts contact
+within 3 frames when another action has none that soon) clear 57 of 240
+complete runs (23.75%): Stage 1 100%, Stage 2 99%, Stage 3 97%, 4A 78%,
+Stage 5 77%, Final A 41%. The shield is not part of the RL; the pure-RL
+numbers are those of V014-V016.
+
+**Pure RL (V016):** E048 for Stages 1-3 (91/120 chained clears of Stages
+1-3 against 71/120 for E041): 8 of 240 complete runs (3.3%); V014-V016
+together 24 of 720 (3.3%).
+
 **V015** (4A played by a three-checkpoint ensemble, 4A 54/120 -> 71/120
 from practice starts): 7 of 240 (2.9%); V014 and V015 together 16 of 480
 complete runs (3.3%).

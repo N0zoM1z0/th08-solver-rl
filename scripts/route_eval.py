@@ -26,6 +26,8 @@ def run(seed, args, work):
            "--max-frames", "400000", "--every", "100000000", "--decision-frames", str(args.decision_frames)]
     if not args.greedy:
         cmd += ["--sample", "--temperature", str(args.temperature)]
+    if args.shield:
+        cmd += ["--shield", str(args.shield)]
     for m in args.member:
         st, paths = m.split("=", 1)  # several comma-separated files: an ensemble
         cmd += ["--member", f"{st}=" + ",".join(str(Path(p).resolve()) for p in paths.split(","))]
@@ -52,6 +54,8 @@ def main():
     ap.add_argument("--greedy", action="store_true")
     ap.add_argument("--temperature", type=float, default=1.0, help="sampling temperature (without --greedy)")
     ap.add_argument("--decision-frames", type=int, default=1)
+    ap.add_argument("--shield", type=int, default=0,
+                    help="th08_play --shield K: rule out actions predicted to touch a hazard within K frames (not RL)")
     ap.add_argument("--stages", type=int, default=6, help="stage clears that end a run (6: the whole route)")
     ap.add_argument("--out")
     args = ap.parse_args()
