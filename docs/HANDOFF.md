@@ -14,7 +14,7 @@ before score, at most 16 CPU cores.
 | Simulator | headless Linux port (`third_party/th08`), ~30,000-50,000 frames/s per core at Stage 1 |
 | Pipeline | worker (`env/worker.cpp`) + PPO trainer (`th08rl/`) run end to end; about 2 s per 61,440-decision iteration on 15 workers |
 | Easy Stage 1 | E006: ~10% of stage-start episodes clear (sampled policy); first clear replay verified on the port and the retail host (`experiments/E006/replays/`) |
-| Easy route | per-stage members, per-frame decisions: Stage 1 ~57%, Stage 2 ~37% (practice), Stage 3 ~20% at T 0.5; 4A, 5, Final A not cleared; complete runs 0/60 (V005). Members trained from practice starts meet much lower power in real runs; E024 trains Stages 1-3 as one story run. See [RESULTS.md](RESULTS.md) |
+| Easy route | first complete no-miss, no-bomb clear (V011: 1 of 180 runs, seed 2116, verified on retail `th08.exe`); per stage 88% / 78% / 78% / 41% (4A) / 35% (Stage 5) / 7% (Final A) in story runs. See [RESULTS.md](RESULTS.md) |
 
 ## Owner's conventions
 

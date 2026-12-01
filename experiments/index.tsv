@@ -48,4 +48,5 @@ E037	configs/e037_easy_final_a_rewinds.toml	2026-12-01	E036 with 30 rewinds per 
 E038	configs/e038_easy_final_a_resume.toml	2026-12-01	E037 with each resume point kept as a snapshot, warm start E037 it150	9.8M (stopped)	first clears from the stage start: it150 2/30 at T 0.5 (mean 15k frames)
 V010	scripts/route_eval.py, E035 it150 + E030 it75 + E032 it100 + E038 it150	2026-12-01	120 complete Easy runs, T 0.5	-	S1 88%, S2 80%, S3 75%, 4A 40%, S5 52%, FA 0/13; 13 reach Final A; no complete run
 E039	configs/e039_easy_stage4a_rewinds.toml	2026-12-01	Stage 4A alone with 30 rewinds and resume snapshots, v11, warm start E030 it75	7.7M (stopped)	it75 19/30 at T 0.5 (E030 it75: 11/30)
-E040	configs/e040_easy_final_a_more.toml	2026-12-01	E038 continued (Final A alone) from it150	25M	running
+E040	configs/e040_easy_final_a_more.toml	2026-12-01	E038 continued (Final A alone) from it150	7.2M (stopped)	it75 5/60 from the stage start at T 0.5
+V011	scripts/route_eval.py, E035 it150 + E039 it75 + E032 it100 + E040 it75	2026-12-01	180 complete Easy runs, T 0.5	-	first complete clear (seed 2116, no miss, no bomb; verified on retail th08.exe); S1 88%, S2 78%, S3 78%, 4A 41%, S5 35%, FA 1/14

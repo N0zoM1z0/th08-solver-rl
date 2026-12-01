@@ -14,6 +14,13 @@ policies only: no search, no lookahead, no script state.
 | Stage 5 | E015 it125 | none | ~8,400 at T 0.5 / ~21,800 | 17,989 |
 | Final A | E016 it150 | none | 3,500-4,000 / ~9,200 | 27,743 |
 
+**First complete run (V011, December 1, 2026):** of 180 complete Easy runs
+at T 0.5 with per-stage members E035 (Stages 1-3) / E039 (4A) / E032
+(Stage 5) / E040 (Final A), one (seed 2116) cleared Final A without a miss
+or a bomb; its replay plays back identically on the retail `th08.exe`
+(`experiments/V011/replays/`). Per stage: Stage 1 88%, Stage 2 78%,
+Stage 3 78%, 4A 41%, Stage 5 35%, Final A 1 of 14.
+
 Complete runs (V010, 120 runs at T 0.5, per-stage members E035 / E030 /
 E032 / E038): none; Stage 1 88%, Stage 2 80%, Stage 3 75%, 4A 40%, Stage 5
 52%, Final A 0 of 13; 13 runs reached Final A. From its stage start Final
