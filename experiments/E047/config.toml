@@ -1,0 +1,51 @@
+# E047: E044 (Final A alone, long rewinds, learning rate 1e-4) with the
+# hidden layers widened from 256 to 512 units, warm started from E044
+# iteration 75 (the new units start with zero outgoing weights, so the
+# widened network plays exactly as the old one at first). Every stage now
+# plateaus (Final A ~20% from its start in E044 and E046, 4A and Stage 5
+# ~50%) whatever the training; capacity may be what limits them.
+[run]
+id = "E047-easy-final-a-wide"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [6]  # Final A, practice mode
+stages = 1
+decision_frames = 1
+max_frames = 50000  # a human Easy Final A clear takes ~27,700 frames
+rewinds = 30         # per stage-start episode, each ~720 frames back
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 512
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 47
+checkpoint_every = 25
+init_checkpoint = "runs/E044-easy-final-a-lr1e4/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+contact = -0.1        # per decision heading into predicted contact (8 frames) with a clear alternative
+contact_frames = 8
+contact_clear_for = 16  # the alternative stays clear for 16 frames
+
+[ppo]
+lr = 1e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
