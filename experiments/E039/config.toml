@@ -1,0 +1,51 @@
+# E039: Stage 4A alone (practice) with E038's rewinds (up to 30, the resume
+# point kept as a snapshot) and observation version 11. In V010 (120
+# complete runs) 4A ended 38 runs, more than any other stage, passing 25 of
+# 63; its member (E030) trained with 3 rewinds and version 10. With the same
+# change Final A went from no clears to 2/30 from the stage start. Warm
+# start E030 iteration 75.
+[run]
+id = "E039-easy-stage4a-rewinds"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 0      # Easy
+shot = 2            # Scarlet Team
+start_stages = [3]  # Stage 4A, practice mode
+stages = 1
+decision_frames = 1
+max_frames = 50000  # a human Easy 4A clear takes ~18,000 frames
+rewinds = 30         # per stage-start episode, each ~720 frames back
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 25e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 39
+checkpoint_every = 25
+init_checkpoint = "runs/E030-easy-stage4a-contact/checkpoints/it00075.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+contact = -0.1        # per decision heading into predicted contact (8 frames) with a clear alternative
+contact_frames = 8
+contact_clear_for = 16  # the alternative stays clear for 16 frames
+
+[ppo]
+lr = 3e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
