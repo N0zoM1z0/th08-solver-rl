@@ -21,6 +21,9 @@ Per stage 100% / 99.6% / 99.6% / 98% (4A) / 99.6% (Stage 5) / 80% (Final
 A). Replays verified on the retail `th08.exe` (`experiments/V019/replays/`).
 Without the shield, on the same seeds (pure RL, V020): 29 of 240 (12.1%).
 
+**Normal, V024 (4A member E056):** 36 of 240 (15.0%); 4A 61%, Final A 34%.
+V023 and V024 together: 70 of 480 complete Normal runs (14.6%).
+
 **Normal, Normal-trained members with the shield (V023):** 34 of 240
 complete no-miss, no-bomb runs (14.2%); per stage 100% / 98% / 86% / 49%
 (4A) / 87% (Stage 5) / 40% (Final A). Replays verified on the retail

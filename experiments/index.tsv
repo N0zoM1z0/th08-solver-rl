@@ -78,4 +78,5 @@ E054	configs/e054_normal_stage5_shield.toml	2026-12-01	Normal Stage 5 from E049 
 E055	configs/e055_normal_final_a_shield.toml	2026-12-01	Normal Final A from E050 it75, v13, shield 3 in training, lr 1e-4	8M (done)	it75 26/60 Normal FA with shield 3 (Easy member 20/60)
 V023	Normal members E053 it75 + E052 it50 + E054 final + E055 it75, shield 3	2026-12-01	240 new complete Normal runs, T 0.5	-	34 complete (14.2%); S3 86%, 4A 49%, S5 87%, FA 40%; 6/6 replays verified on retail
 E056	configs/e056_normal_stage4a_again.toml	2026-12-01	E052 it50 continued (Normal 4A, shield in training)	4.9M (stopped)	it75 77/120 Normal 4A with shield 3 (E052 it50 62/120)
-E057	configs/e057_normal_final_a_again.toml	2026-12-01	E055 it75 continued (Normal Final A, shield in training)	8M	running
+E057	configs/e057_normal_final_a_again.toml	2026-12-01	E055 it75 continued (Normal Final A, shield in training)	4.7M (stopped)	no gain (25/60, 19/60 vs 26/60)
+V024	Normal members with E056 it75 for 4A, shield 3	2026-12-01	240 new complete Normal runs, T 0.5	-	36 complete (15.0%); 4A 61%, FA 34%
