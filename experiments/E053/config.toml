@@ -1,0 +1,50 @@
+# E053: Stages 1-3 on Normal (story runs from Stage 1 plus a third of
+# practice Stage 3), from the Easy member E048 final, observation version 13,
+# shield 3 in training, learning rate 1e-4. The Easy members with the shield
+# passed Normal's Stage 2 94% and Stage 3 74% (V021).
+[run]
+id = "E053-normal-chain123-shield"
+
+[env]
+dat = "_reference/game/th08/th08.dat"
+difficulty = 1      # Normal
+shot = 2            # Scarlet Team
+start_stages = [0, 0, 2]  # two thirds story runs from Stage 1, one third practice Stage 3
+stages = 3          # a story run ends at the Stage 3 clear, a practice episode at its clear
+decision_frames = 1
+max_frames = 80000
+rewinds = 3
+snapshot_every = 240
+snapshots = 3
+danger_scale = 12.0
+shield = 3           # rule out actions predicted to touch a hazard within 3 frames (also in the update)
+
+[train]
+workers = 15
+steps_per_worker = 4096
+total_steps = 10e6
+update_threads = 8
+hidden = 256
+layers = 2
+gamma = 0.9975
+lambda = 0.95
+seed = 53
+checkpoint_every = 25
+init_checkpoint = "runs/E048-easy-chain123-lr1e4/checkpoints/final.pt"
+
+[reward]
+alive = 0.01
+miss = -10.0
+damage = 0.0005
+danger_shaping = 1.0
+wall_shaping = 1.0
+power = 40.0          # per 128 power gained
+contact = -0.1        # per decision heading into predicted contact (8 frames) with a clear alternative
+contact_frames = 8
+contact_clear_for = 16  # the alternative stays clear for 16 frames
+
+[ppo]
+lr = 1e-4
+epochs = 4
+minibatch = 4096
+entropy_coef = 0.001
