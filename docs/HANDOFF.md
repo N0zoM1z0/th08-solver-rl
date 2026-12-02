@@ -29,6 +29,8 @@ A reactive policy, trained with PPO, that clears TH08 (Scarlet Team, route
   usual 61,440-step batch) and evaluation with 7 jobs.
 - Never commit `_reference/` (game data, reference clones) or `runs/`.
   The route members live in `policies/` (checkpoints, ~2 MB each).
+  Local `runs/` keeps each run's `config.toml` and `log.csv`, and
+  checkpoints only from E052 on (cleaned December 2, 2026).
 
 ## Where things are
 
